@@ -21,7 +21,6 @@
  */
 package org.isf.maternity.rest;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
@@ -32,9 +31,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.isf.maternity.manager.PregnancyBrowserManager;
 import org.isf.maternity.mapper.PregnancyMapper;
 import org.isf.maternity.model.Pregnancy;
+import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
-import org.isf.maternity.service.PregnancyVisitIoOperationRepository;
 import org.isf.patient.model.Patient;
 import org.isf.shared.exceptions.OHResponseEntityExceptionHandler;
 import org.junit.jupiter.api.AfterEach;
@@ -48,9 +47,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 class PregnancyControllerTest {
 
@@ -61,13 +61,10 @@ class PregnancyControllerTest {
 	@Mock
 	private PregnancyBrowserManager pregnancyManager;
 
-	@Mock
-	private PregnancyVisitIoOperationRepository visitRepository;
-
 	@BeforeEach
 	void setUp() {
 		closeable = MockitoAnnotations.openMocks(this);
-		PregnancyMapper mapper = new PregnancyMapper(visitRepository);
+		PregnancyMapper mapper = new PregnancyMapper();
 		PregnancyController controller = new PregnancyController(pregnancyManager, mapper);
 		this.mockMvc = MockMvcBuilders.standaloneSetup(controller)
 			.setControllerAdvice(new OHResponseEntityExceptionHandler())
@@ -80,7 +77,7 @@ class PregnancyControllerTest {
 	}
 
 	@Test
-	void testSearchPregnancies() throws Exception {
+	void testSearchPregnanciesWithBatchedPreload() throws Exception {
 		Patient patient = new Patient();
 		patient.setCode(20455);
 		patient.setFirstName("Mbida");
@@ -90,16 +87,18 @@ class PregnancyControllerTest {
 		Pregnancy pregnancy = new Pregnancy(patient, LocalDateTime.of(2026, 4, 10, 9, 0), LocalDateTime.of(2026, 3, 2, 0, 0));
 		pregnancy.setId(3021);
 		pregnancy.setRiskLevel(RiskLevel.HIGH);
-		pregnancy.setStatus(PregnancyStatus.ONGOING);
+		pregnancy.setStatus(PregnancyStatus.COMPLETED);
 		pregnancy.setGravidity(3);
 		pregnancy.setParity(2);
 
 		Page<Pregnancy> page = new PageImpl<>(List.of(pregnancy), PageRequest.of(0, 20), 1);
+		LocalDate nextVisit = LocalDate.of(2026, 10, 27);
+		LocalDateTime deliveryDate = LocalDateTime.of(2026, 9, 24, 14, 0);
 
 		when(pregnancyManager.searchPregnancies(
 			isNull(),
 			eq("mbida"),
-			eq(PregnancyStatus.ONGOING),
+			eq(PregnancyStatus.COMPLETED),
 			eq(RiskLevel.HIGH),
 			isNull(),
 			isNull(),
@@ -110,11 +109,14 @@ class PregnancyControllerTest {
 			eq(0),
 			eq(20)
 		)).thenReturn(page);
-		when(visitRepository.findTopByPregnancyIdOrderByVisitDateDesc(3021)).thenReturn(Optional.empty());
+		when(pregnancyManager.getNextVisitDatesByPregnancyIds(List.of(3021)))
+			.thenReturn(Map.of(3021, nextVisit));
+		when(pregnancyManager.getDeliveryDatesByPregnancyIds(List.of(3021)))
+			.thenReturn(Map.of(3021, deliveryDate));
 
 		mockMvc.perform(get("/pregnancies")
 				.param("patientSearch", "mbida")
-				.param("status", "ONGOING")
+				.param("status", "COMPLETED")
 				.param("riskLevel", "HIGH")
 				.param("ageFrom", "20")
 				.param("ageTo", "35"))
@@ -124,41 +126,29 @@ class PregnancyControllerTest {
 			.andExpect(jsonPath("$.content[0].patientCode").value(20455))
 			.andExpect(jsonPath("$.content[0].patientAge").value(27))
 			.andExpect(jsonPath("$.content[0].riskLevel").value("HIGH"))
-			.andExpect(jsonPath("$.content[0].status").value("ONGOING"));
+			.andExpect(jsonPath("$.content[0].status").value("COMPLETED"))
+			.andExpect(jsonPath("$.content[0].nextVisitDate").exists())
+			.andExpect(jsonPath("$.content[0].outcomeDate").exists());
 	}
 
 	@Test
 	void testGetPregnancyStats() throws Exception {
-		Patient patient = new Patient();
-		patient.setCode(20430);
-		patient.setFirstName("Ngo Nyemb");
-		patient.setSecondName("Pauline");
-		patient.setAge(25);
+		PregnancyStats stats = new PregnancyStats(
+			3,
+			1,
+			1,
+			1,
+			1,
+			1,
+			List.of(LocalDate.of(2026, 10, 17)),
+			2
+		);
 
-		LocalDateTime now = LocalDateTime.now();
-
-		Pregnancy ongoingHigh = new Pregnancy(patient, now.minusDays(30), now.minusDays(270));
-		ongoingHigh.setId(1);
-		ongoingHigh.setStatus(PregnancyStatus.ONGOING);
-		ongoingHigh.setRiskLevel(RiskLevel.HIGH);
-		ongoingHigh.setEddScan(now.plusDays(5));
-
-		Pregnancy completed = new Pregnancy(patient, now.minusDays(200), now.minusDays(300));
-		completed.setId(2);
-		completed.setStatus(PregnancyStatus.COMPLETED);
-		completed.setRiskLevel(RiskLevel.LOW);
-
-		Pregnancy terminated = new Pregnancy(patient, now.minusDays(100), now.minusDays(150));
-		terminated.setId(3);
-		terminated.setStatus(PregnancyStatus.TERMINATED);
-		terminated.setRiskLevel(RiskLevel.MEDIUM);
-
-		when(pregnancyManager.findAllFiltered(
+		when(pregnancyManager.getPregnancyStats(
 			isNull(), isNull(), isNull(),
 			isNull(), isNull(), isNull(), isNull(),
 			isNull(), isNull()
-		)).thenReturn(List.of(ongoingHigh, completed, terminated));
-		when(visitRepository.findTopByPregnancyIdOrderByVisitDateDesc(any())).thenReturn(Optional.empty());
+		)).thenReturn(stats);
 
 		mockMvc.perform(get("/pregnancies/stats"))
 			.andExpect(status().isOk())
@@ -167,6 +157,7 @@ class PregnancyControllerTest {
 			.andExpect(jsonPath("$.completedCount").value(1))
 			.andExpect(jsonPath("$.terminatedCount").value(1))
 			.andExpect(jsonPath("$.highRiskCount").value(1))
-			.andExpect(jsonPath("$.dueIn14DaysCount").value(1));
+			.andExpect(jsonPath("$.dueIn14DaysCount").value(1))
+			.andExpect(jsonPath("$.visitsThisWeekCount").value(2));
 	}
 }

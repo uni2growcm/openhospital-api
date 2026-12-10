@@ -22,24 +22,29 @@
 package org.isf.maternity.mapper;
 
 import org.isf.maternity.dto.PregnancyDTO;
+import org.isf.maternity.dto.PregnancyStatsDTO;
 import org.isf.maternity.model.Pregnancy;
-import org.isf.maternity.model.PregnancyVisit;
-import org.isf.maternity.service.PregnancyVisitIoOperationRepository;
+import org.isf.maternity.model.PregnancyStats;
 import org.isf.patient.model.Patient;
+import org.isf.shared.GenericMapper;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Component
-public class PregnancyMapper {
+public class PregnancyMapper extends GenericMapper<Pregnancy, PregnancyDTO> {
 
-	private final PregnancyVisitIoOperationRepository visitRepository;
-
-	public PregnancyMapper(PregnancyVisitIoOperationRepository visitRepository) {
-		this.visitRepository = visitRepository;
+	public PregnancyMapper() {
+		super(Pregnancy.class, PregnancyDTO.class);
 	}
 
+	@Override
 	public PregnancyDTO map2DTO(Pregnancy pregnancy) {
+		return map2DTO(pregnancy, null, null);
+	}
+
+	public PregnancyDTO map2DTO(Pregnancy pregnancy, LocalDate nextVisitDate, LocalDateTime outcomeDate) {
 		if (pregnancy == null) {
 			return null;
 		}
@@ -60,16 +65,24 @@ public class PregnancyMapper {
 		dto.setMiscarriages(pregnancy.getMiscarriages());
 		dto.setRiskLevel(pregnancy.getRiskLevel());
 		dto.setStatus(pregnancy.getStatus());
-		dto.setNextVisitDate(resolveNextVisitDate(pregnancy.getId()));
+		dto.setNextVisitDate(nextVisitDate);
+		dto.setOutcomeDate(outcomeDate);
 		return dto;
 	}
 
-	public LocalDate resolveNextVisitDate(Integer pregnancyId) {
-		if (pregnancyId == null) {
+	public PregnancyStatsDTO mapStats2DTO(PregnancyStats stats) {
+		if (stats == null) {
 			return null;
 		}
-		return visitRepository.findTopByPregnancyIdOrderByVisitDateDesc(pregnancyId)
-			.map(PregnancyVisit::getNextAppointmentDate)
-			.orElse(null);
+		PregnancyStatsDTO dto = new PregnancyStatsDTO();
+		dto.setTotalCount(stats.getTotalCount());
+		dto.setOngoingCount(stats.getOngoingCount());
+		dto.setCompletedCount(stats.getCompletedCount());
+		dto.setTerminatedCount(stats.getTerminatedCount());
+		dto.setHighRiskCount(stats.getHighRiskCount());
+		dto.setDueIn14DaysCount(stats.getDueIn14DaysCount());
+		dto.setDueIn14DaysDates(stats.getDueIn14DaysDates());
+		dto.setVisitsThisWeekCount(stats.getVisitsThisWeekCount());
+		return dto;
 	}
 }

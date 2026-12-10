@@ -10603,6 +10603,10 @@ components:
           type: string
           format: date
           description: Next scheduled antenatal visit date
+        outcomeDate:
+          type: string
+          format: date-time
+          description: Delivery or termination outcome date
     PregnancyStatsDTO:
       type: object
       properties:

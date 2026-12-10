@@ -72,6 +72,9 @@ public class PregnancyDTO {
 	@Schema(description = "Next scheduled antenatal visit date")
 	private LocalDate nextVisitDate;
 
+	@Schema(description = "Delivery or termination outcome date")
+	private LocalDateTime outcomeDate;
+
 	public PregnancyDTO() {
 	}
 
@@ -185,5 +188,13 @@ public class PregnancyDTO {
 
 	public void setNextVisitDate(LocalDate nextVisitDate) {
 		this.nextVisitDate = nextVisitDate;
+	}
+
+	public LocalDateTime getOutcomeDate() {
+		return outcomeDate;
+	}
+
+	public void setOutcomeDate(LocalDateTime outcomeDate) {
+		this.outcomeDate = outcomeDate;
 	}
 }

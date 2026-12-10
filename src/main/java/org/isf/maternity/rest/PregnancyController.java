@@ -28,6 +28,7 @@ import org.isf.maternity.dto.PregnancyStatsDTO;
 import org.isf.maternity.manager.PregnancyBrowserManager;
 import org.isf.maternity.mapper.PregnancyMapper;
 import org.isf.maternity.model.Pregnancy;
+import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
 import org.isf.utils.exception.OHServiceException;
@@ -44,8 +45,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @Tag(name = "Pregnancies")
@@ -100,7 +102,20 @@ public class PregnancyController {
 			page,
 			size
 		);
-		return pregnancies.map(pregnancyMapper::map2DTO);
+
+		List<Integer> pregnancyIds = pregnancies.getContent().stream()
+			.map(Pregnancy::getId)
+			.filter(Objects::nonNull)
+			.toList();
+
+		Map<Integer, LocalDate> nextVisitDates = pregnancyManager.getNextVisitDatesByPregnancyIds(pregnancyIds);
+		Map<Integer, LocalDateTime> deliveryDates = pregnancyManager.getDeliveryDatesByPregnancyIds(pregnancyIds);
+
+		return pregnancies.map(pregnancy -> pregnancyMapper.map2DTO(
+			pregnancy,
+			nextVisitDates.get(pregnancy.getId()),
+			resolveOutcomeDate(pregnancy, deliveryDates)
+		));
 	}
 
 	@GetMapping("/stats")
@@ -120,7 +135,7 @@ public class PregnancyController {
 		LocalDateTime lmpFromDateTime = lmpDateFrom != null ? lmpDateFrom.atStartOfDay() : null;
 		LocalDateTime lmpToDateTime = lmpDateTo != null ? lmpDateTo.atTime(LocalTime.MAX) : null;
 
-		List<Pregnancy> filtered = pregnancyManager.findAllFiltered(
+		PregnancyStats stats = pregnancyManager.getPregnancyStats(
 			patientCode,
 			patientSearch,
 			riskLevel,
@@ -131,54 +146,17 @@ public class PregnancyController {
 			ageFrom,
 			ageTo
 		);
+		return pregnancyMapper.mapStats2DTO(stats);
+	}
 
-		LocalDate today = LocalDate.now();
-		LocalDate in14Days = today.plusDays(14);
-		LocalDate in7Days = today.plusDays(7);
-
-		long ongoingCount = 0;
-		long completedCount = 0;
-		long terminatedCount = 0;
-		long highRiskCount = 0;
-		long dueIn14DaysCount = 0;
-		long visitsThisWeekCount = 0;
-		List<LocalDate> dueDates = new ArrayList<>();
-
-		for (Pregnancy pregnancy : filtered) {
-			PregnancyStatus st = pregnancy.getStatus();
-			if (st == PregnancyStatus.ONGOING) {
-				ongoingCount++;
-				if (pregnancy.getRiskLevel() == RiskLevel.HIGH) {
-					highRiskCount++;
-				}
-				LocalDateTime edd = pregnancy.getEddScan() != null ? pregnancy.getEddScan() : pregnancy.getEddLmp();
-				if (edd != null) {
-					LocalDate eddDate = edd.toLocalDate();
-					if (!eddDate.isBefore(today) && !eddDate.isAfter(in14Days)) {
-						dueIn14DaysCount++;
-						dueDates.add(eddDate);
-					}
-				}
-				LocalDate nextVisit = pregnancyMapper.resolveNextVisitDate(pregnancy.getId());
-				if (nextVisit != null && !nextVisit.isBefore(today) && !nextVisit.isAfter(in7Days)) {
-					visitsThisWeekCount++;
-				}
-			} else if (st == PregnancyStatus.COMPLETED) {
-				completedCount++;
-			} else if (st == PregnancyStatus.TERMINATED) {
-				terminatedCount++;
-			}
+	private LocalDateTime resolveOutcomeDate(Pregnancy pregnancy, Map<Integer, LocalDateTime> deliveryDates) {
+		LocalDateTime deliveryDate = deliveryDates.get(pregnancy.getId());
+		if (deliveryDate != null) {
+			return deliveryDate;
 		}
-
-		PregnancyStatsDTO stats = new PregnancyStatsDTO();
-		stats.setTotalCount(filtered.size());
-		stats.setOngoingCount(ongoingCount);
-		stats.setCompletedCount(completedCount);
-		stats.setTerminatedCount(terminatedCount);
-		stats.setHighRiskCount(highRiskCount);
-		stats.setDueIn14DaysCount(dueIn14DaysCount);
-		stats.setDueIn14DaysDates(dueDates);
-		stats.setVisitsThisWeekCount(visitsThisWeekCount);
-		return stats;
+		if (pregnancy.getStatus() == PregnancyStatus.COMPLETED || pregnancy.getStatus() == PregnancyStatus.TERMINATED) {
+			return pregnancy.getLastModifiedDate();
+		}
+		return null;
 	}
 }
