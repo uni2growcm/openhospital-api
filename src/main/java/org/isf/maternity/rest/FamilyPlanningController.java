@@ -176,6 +176,9 @@ public class FamilyPlanningController {
         Patient patient = requirePatient(request.getPatientCode());
         Typology method = requireTypology(request.getMethodCode(), Family.FAMILYPLANNINGMETHODTYPE);
         FamilyPlanning familyPlanning = new FamilyPlanning(patient, request.getRegistrationDate());
+        if (request.getStatus() != null) {
+            familyPlanning.setStatus(request.getStatus());
+        }
         familyPlanning.setCurrentMethod(method);
         familyPlanning.setNotes(request.getNotes());
 

@@ -21,6 +21,7 @@ package org.isf.maternity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import org.isf.maternity.model.FPStatus;
 
 import java.time.LocalDateTime;
 
@@ -32,6 +33,8 @@ public class FamilyPlanningRequestDTO {
 
     @NotNull
     private String methodCode;
+
+    private FPStatus status;
 
     @NotNull
     private LocalDateTime registrationDate;
@@ -53,6 +56,14 @@ public class FamilyPlanningRequestDTO {
 
     public void setMethodCode(String methodCode) {
         this.methodCode = methodCode;
+    }
+
+    public FPStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(FPStatus status) {
+        this.status = status;
     }
 
     public LocalDateTime getRegistrationDate() {
