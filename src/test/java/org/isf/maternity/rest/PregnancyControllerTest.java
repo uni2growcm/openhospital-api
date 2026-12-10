@@ -22,6 +22,8 @@
 package org.isf.maternity.rest;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -36,6 +38,7 @@ import org.isf.maternity.dto.PregnancyDTO;
 import org.isf.maternity.manager.PregnancyBrowserManager;
 import org.isf.maternity.mapper.PregnancyMapper;
 import org.isf.maternity.model.Pregnancy;
+import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
 import org.isf.maternity.service.PregnancyIoOperationRepository;
@@ -47,11 +50,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 class PregnancyControllerTest {
@@ -124,6 +133,83 @@ class PregnancyControllerTest {
 		pregnancy.setRiskLevel(RiskLevel.MEDIUM);
 		pregnancy.setStatus(PregnancyStatus.ONGOING);
 		return pregnancy;
+	}
+
+	@Test
+	void testSearchPregnanciesWithBatchedPreload() throws Exception {
+		Patient patient = buildFemalePatient();
+		Pregnancy pregnancy = buildPregnancy(patient);
+		pregnancy.setRiskLevel(RiskLevel.HIGH);
+		pregnancy.setStatus(PregnancyStatus.COMPLETED);
+
+		Page<Pregnancy> page = new PageImpl<>(List.of(pregnancy), PageRequest.of(0, 20), 1);
+		LocalDate nextVisit = LocalDate.of(2026, 10, 27);
+		LocalDateTime deliveryDate = LocalDateTime.of(2026, 9, 24, 14, 0);
+
+		when(pregnancyManager.searchPregnancies(
+			isNull(),
+			eq("mbida"),
+			eq(PregnancyStatus.COMPLETED),
+			eq(RiskLevel.HIGH),
+			isNull(),
+			isNull(),
+			isNull(),
+			isNull(),
+			eq(20),
+			eq(35),
+			eq(0),
+			eq(20)
+		)).thenReturn(page);
+		when(pregnancyManager.getNextVisitDatesByPregnancyIds(List.of(3021)))
+			.thenReturn(Map.of(3021, nextVisit));
+		when(pregnancyManager.getDeliveryDatesByPregnancyIds(List.of(3021)))
+			.thenReturn(Map.of(3021, deliveryDate));
+
+		mockMvc.perform(get("/pregnancies")
+				.param("patientSearch", "mbida")
+				.param("status", "COMPLETED")
+				.param("riskLevel", "HIGH")
+				.param("ageFrom", "20")
+				.param("ageTo", "35"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.totalElements").value(1))
+			.andExpect(jsonPath("$.content[0].id").value(3021))
+			.andExpect(jsonPath("$.content[0].patientCode").value(20455))
+			.andExpect(jsonPath("$.content[0].patientAge").value(27))
+			.andExpect(jsonPath("$.content[0].riskLevel").value("HIGH"))
+			.andExpect(jsonPath("$.content[0].status").value("COMPLETED"))
+			.andExpect(jsonPath("$.content[0].nextVisitDate").exists())
+			.andExpect(jsonPath("$.content[0].outcomeDate").exists());
+	}
+
+	@Test
+	void testGetPregnancyStats() throws Exception {
+		PregnancyStats stats = new PregnancyStats(
+			3,
+			1,
+			1,
+			1,
+			1,
+			1,
+			List.of(LocalDate.of(2026, 10, 17)),
+			2
+		);
+
+		when(pregnancyManager.getPregnancyStats(
+			isNull(), isNull(), isNull(),
+			isNull(), isNull(), isNull(), isNull(),
+			isNull(), isNull()
+		)).thenReturn(stats);
+
+		mockMvc.perform(get("/pregnancies/stats"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.totalCount").value(3))
+			.andExpect(jsonPath("$.ongoingCount").value(1))
+			.andExpect(jsonPath("$.completedCount").value(1))
+			.andExpect(jsonPath("$.terminatedCount").value(1))
+			.andExpect(jsonPath("$.highRiskCount").value(1))
+			.andExpect(jsonPath("$.dueIn14DaysCount").value(1))
+			.andExpect(jsonPath("$.visitsThisWeekCount").value(2));
 	}
 
 	@Test

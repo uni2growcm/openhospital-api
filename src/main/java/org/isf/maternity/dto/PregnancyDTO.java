@@ -26,12 +26,13 @@ import jakarta.validation.constraints.NotNull;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Schema(description = "Class representing a pregnancy")
 public class PregnancyDTO {
 
-	@Schema(description = "Pregnancy identifier")
+	@Schema(description = "Pregnancy identifier", example = "3021")
 	private Integer id;
 
 	@NotNull
@@ -109,6 +110,12 @@ public class PregnancyDTO {
 
 	@Schema(description = "Optimistic lock version")
 	private Integer lock;
+
+	@Schema(description = "Next scheduled antenatal visit date")
+	private LocalDate nextVisitDate;
+
+	@Schema(description = "Delivery or termination outcome date")
+	private LocalDateTime outcomeDate;
 
 	public Integer getId() {
 		return id;
@@ -316,5 +323,21 @@ public class PregnancyDTO {
 
 	public void setLock(Integer lock) {
 		this.lock = lock;
+	}
+
+	public LocalDate getNextVisitDate() {
+		return nextVisitDate;
+	}
+
+	public void setNextVisitDate(LocalDate nextVisitDate) {
+		this.nextVisitDate = nextVisitDate;
+	}
+
+	public LocalDateTime getOutcomeDate() {
+		return outcomeDate;
+	}
+
+	public void setOutcomeDate(LocalDateTime outcomeDate) {
+		this.outcomeDate = outcomeDate;
 	}
 }

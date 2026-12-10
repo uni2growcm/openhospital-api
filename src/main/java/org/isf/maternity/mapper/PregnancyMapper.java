@@ -22,13 +22,16 @@
 package org.isf.maternity.mapper;
 
 import org.isf.maternity.dto.PregnancyDTO;
+import org.isf.maternity.dto.PregnancyStatsDTO;
 import org.isf.maternity.model.Pregnancy;
+import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
 import org.isf.patient.model.Patient;
 import org.isf.shared.GenericMapper;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Component
@@ -40,6 +43,10 @@ public class PregnancyMapper extends GenericMapper<Pregnancy, PregnancyDTO> {
 
 	@Override
 	public PregnancyDTO map2DTO(Pregnancy pregnancy) {
+		return map2DTO(pregnancy, null, null);
+	}
+
+	public PregnancyDTO map2DTO(Pregnancy pregnancy, LocalDate nextVisitDate, LocalDateTime outcomeDate) {
 		if (pregnancy == null) {
 			return null;
 		}
@@ -73,6 +80,8 @@ public class PregnancyMapper extends GenericMapper<Pregnancy, PregnancyDTO> {
 		dto.setRiskLevel(pregnancy.getRiskLevel());
 		dto.setStatus(pregnancy.getStatus());
 		dto.setLock(pregnancy.getLock());
+		dto.setNextVisitDate(nextVisitDate);
+		dto.setOutcomeDate(outcomeDate);
 		return dto;
 	}
 
@@ -104,5 +113,21 @@ public class PregnancyMapper extends GenericMapper<Pregnancy, PregnancyDTO> {
 		target.setLastChildDays(dto.getLastChildDays());
 		target.setRiskLevel(dto.getRiskLevel() != null ? dto.getRiskLevel() : RiskLevel.LOW);
 		target.setStatus(dto.getStatus() != null ? dto.getStatus() : PregnancyStatus.ONGOING);
+	}
+
+	public PregnancyStatsDTO mapStats2DTO(PregnancyStats stats) {
+		if (stats == null) {
+			return null;
+		}
+		PregnancyStatsDTO dto = new PregnancyStatsDTO();
+		dto.setTotalCount(stats.getTotalCount());
+		dto.setOngoingCount(stats.getOngoingCount());
+		dto.setCompletedCount(stats.getCompletedCount());
+		dto.setTerminatedCount(stats.getTerminatedCount());
+		dto.setHighRiskCount(stats.getHighRiskCount());
+		dto.setDueIn14DaysCount(stats.getDueIn14DaysCount());
+		dto.setDueIn14DaysDates(stats.getDueIn14DaysDates());
+		dto.setVisitsThisWeekCount(stats.getVisitsThisWeekCount());
+		return dto;
 	}
 }
