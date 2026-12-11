@@ -1,0 +1,162 @@
+/*
+ * Open Hospital (www.open-hospital.org)
+ * Copyright © 2006-2026 Informatici Senza Frontiere (info@informaticisenzafrontiere.org)
+ *
+ * Open Hospital is a free and open source software for healthcare data management.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * https://www.gnu.org/licenses/gpl-3.0-standalone.html
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package org.isf.maternity.rest;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.isf.maternity.dto.PregnancyDTO;
+import org.isf.maternity.dto.PregnancyStatsDTO;
+import org.isf.maternity.manager.PregnancyBrowserManager;
+import org.isf.maternity.mapper.PregnancyMapper;
+import org.isf.maternity.model.Pregnancy;
+import org.isf.maternity.model.PregnancyStats;
+import org.isf.maternity.model.PregnancyStatus;
+import org.isf.maternity.model.RiskLevel;
+import org.isf.utils.exception.OHServiceException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+@RestController
+@Tag(name = "Pregnancies")
+@SecurityRequirement(name = "bearerAuth")
+@RequestMapping(value = "/pregnancies", produces = MediaType.APPLICATION_JSON_VALUE)
+public class PregnancyController {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(PregnancyController.class);
+
+	private final PregnancyBrowserManager pregnancyManager;
+
+	private final PregnancyMapper pregnancyMapper;
+
+	public PregnancyController(PregnancyBrowserManager pregnancyManager, PregnancyMapper pregnancyMapper) {
+		this.pregnancyManager = pregnancyManager;
+		this.pregnancyMapper = pregnancyMapper;
+	}
+
+	@GetMapping
+	public Page<PregnancyDTO> searchPregnancies(
+		@RequestParam(value = "patientCode", required = false) Integer patientCode,
+		@RequestParam(value = "patientSearch", required = false) String patientSearch,
+		@RequestParam(value = "status", required = false) PregnancyStatus status,
+		@RequestParam(value = "riskLevel", required = false) RiskLevel riskLevel,
+		@RequestParam(value = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+		@RequestParam(value = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+		@RequestParam(value = "lmpDateFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lmpDateFrom,
+		@RequestParam(value = "lmpDateTo", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lmpDateTo,
+		@RequestParam(value = "ageFrom", required = false) Integer ageFrom,
+		@RequestParam(value = "ageTo", required = false) Integer ageTo,
+		@RequestParam(value = "page", defaultValue = "0") int page,
+		@RequestParam(value = "size", defaultValue = "20") int size
+	) throws OHServiceException {
+		LOGGER.info("Search pregnancies - patientCode: {}, patientSearch: {}, status: {}, riskLevel: {}, page: {}, size: {}",
+			patientCode, patientSearch, status, riskLevel, page, size);
+		LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
+		LocalDateTime toDateTime = toDate != null ? toDate.atTime(LocalTime.MAX) : null;
+		LocalDateTime lmpFromDateTime = lmpDateFrom != null ? lmpDateFrom.atStartOfDay() : null;
+		LocalDateTime lmpToDateTime = lmpDateTo != null ? lmpDateTo.atTime(LocalTime.MAX) : null;
+
+		Page<Pregnancy> pregnancies = pregnancyManager.searchPregnancies(
+			patientCode,
+			patientSearch,
+			status,
+			riskLevel,
+			fromDateTime,
+			toDateTime,
+			lmpFromDateTime,
+			lmpToDateTime,
+			ageFrom,
+			ageTo,
+			page,
+			size
+		);
+
+		List<Integer> pregnancyIds = pregnancies.getContent().stream()
+			.map(Pregnancy::getId)
+			.filter(Objects::nonNull)
+			.toList();
+
+		Map<Integer, LocalDate> nextVisitDates = pregnancyManager.getNextVisitDatesByPregnancyIds(pregnancyIds);
+		Map<Integer, LocalDateTime> deliveryDates = pregnancyManager.getDeliveryDatesByPregnancyIds(pregnancyIds);
+
+		return pregnancies.map(pregnancy -> pregnancyMapper.map2DTO(
+			pregnancy,
+			nextVisitDates.get(pregnancy.getId()),
+			resolveOutcomeDate(pregnancy, deliveryDates)
+		));
+	}
+
+	@GetMapping("/stats")
+	public PregnancyStatsDTO getPregnancyStats(
+		@RequestParam(value = "patientCode", required = false) Integer patientCode,
+		@RequestParam(value = "patientSearch", required = false) String patientSearch,
+		@RequestParam(value = "riskLevel", required = false) RiskLevel riskLevel,
+		@RequestParam(value = "fromDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+		@RequestParam(value = "toDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+		@RequestParam(value = "lmpDateFrom", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lmpDateFrom,
+		@RequestParam(value = "lmpDateTo", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate lmpDateTo,
+		@RequestParam(value = "ageFrom", required = false) Integer ageFrom,
+		@RequestParam(value = "ageTo", required = false) Integer ageTo
+	) throws OHServiceException {
+		LocalDateTime fromDateTime = fromDate != null ? fromDate.atStartOfDay() : null;
+		LocalDateTime toDateTime = toDate != null ? toDate.atTime(LocalTime.MAX) : null;
+		LocalDateTime lmpFromDateTime = lmpDateFrom != null ? lmpDateFrom.atStartOfDay() : null;
+		LocalDateTime lmpToDateTime = lmpDateTo != null ? lmpDateTo.atTime(LocalTime.MAX) : null;
+
+		PregnancyStats stats = pregnancyManager.getPregnancyStats(
+			patientCode,
+			patientSearch,
+			riskLevel,
+			fromDateTime,
+			toDateTime,
+			lmpFromDateTime,
+			lmpToDateTime,
+			ageFrom,
+			ageTo
+		);
+		return pregnancyMapper.mapStats2DTO(stats);
+	}
+
+	private LocalDateTime resolveOutcomeDate(Pregnancy pregnancy, Map<Integer, LocalDateTime> deliveryDates) {
+		LocalDateTime deliveryDate = deliveryDates.get(pregnancy.getId());
+		if (deliveryDate != null) {
+			return deliveryDate;
+		}
+		if (pregnancy.getStatus() == PregnancyStatus.COMPLETED || pregnancy.getStatus() == PregnancyStatus.TERMINATED) {
+			return pregnancy.getLastModifiedDate();
+		}
+		return null;
+	}
+}
