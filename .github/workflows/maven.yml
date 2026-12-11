@@ -61,9 +61,13 @@ jobs:
         run: |
           git clone --depth=1 --no-single-branch https://github.com/${{ env.FORK_REPO }}.git openhospital-core
           pushd openhospital-core
-          git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}" \
-            || { [ -n "${GITHUB_BASE_REF}" ] && git checkout -B "${GITHUB_BASE_REF}" "origin/${GITHUB_BASE_REF}"; } \
-            || git checkout develop
+          if [ -n "${GITHUB_BASE_REF}" ]; then
+            git checkout -B "${GITHUB_BASE_REF}" "origin/${GITHUB_BASE_REF}" \
+              || git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}" \
+              || git checkout develop
+          else
+            git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}" || git checkout develop
+          fi
           popd
         
       - name: Install core
