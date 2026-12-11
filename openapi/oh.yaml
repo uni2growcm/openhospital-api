@@ -8976,6 +8976,7 @@ components:
           type: integer
           format: int32
           description: Pregnancy identifier
+          example: 3021
         patientCode:
           type: integer
           format: int32
