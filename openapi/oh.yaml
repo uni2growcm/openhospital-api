@@ -8011,11 +8011,13 @@ paths:
               $ref: "#/components/schemas/FamilyPlanningVisitRequestDTO"
       responses:
         "201":
-          description: Visit created
+          description: Created
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/FamilyPlanningVisitDTO"
+      security:
+      - bearerAuth: []
   /familyplannings/{id}/visits/{visitId}:
     put:
       tags:
@@ -8042,11 +8044,13 @@ paths:
               $ref: "#/components/schemas/FamilyPlanningVisitRequestDTO"
       responses:
         "200":
-          description: Visit updated
+          description: OK
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/FamilyPlanningVisitDTO"
+      security:
+      - bearerAuth: []
     delete:
       tags:
       - Family Planning
@@ -8066,22 +8070,18 @@ paths:
           format: int32
       responses:
         "200":
-          description: Visit deleted
+          description: OK
           content:
             application/json:
               schema:
                 type: boolean
+      security:
+      - bearerAuth: []
 components:
   schemas:
-    FPStatus:
-      type: string
-      enum:
-      - ACTIVE
-      - STOPPED
-      - CHANGED
-      - LOST_TO_FOLLOWUP
     FamilyPlanningDTO:
       type: object
+      description: Family planning record
       properties:
         id:
           type: integer
@@ -8089,7 +8089,12 @@ components:
         patient:
           $ref: "#/components/schemas/PatientDTO"
         status:
-          $ref: "#/components/schemas/FPStatus"
+          type: string
+          enum:
+          - ACTIVE
+          - STOPPED
+          - CHANGED
+          - LOST_TO_FOLLOWUP
         currentMethod:
           $ref: "#/components/schemas/TypologyDTO"
         registrationDate:
@@ -8113,12 +8118,20 @@ components:
           format: int32
     FamilyPlanningRequestDTO:
       type: object
+      description: Family planning record input
       properties:
         patientCode:
           type: integer
           format: int32
         methodCode:
           type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - STOPPED
+          - CHANGED
+          - LOST_TO_FOLLOWUP
         registrationDate:
           type: string
           format: date-time
