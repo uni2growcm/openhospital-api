@@ -42,6 +42,9 @@ public class PregnancyDTO {
 	@Schema(description = "Patient age in years", example = "27")
 	private Integer patientAge;
 
+	@Schema(description = "Patient sex", example = "F")
+	private String patientSex;
+
 	@Schema(description = "Pregnancy registration date")
 	private LocalDateTime date;
 
@@ -63,11 +66,47 @@ public class PregnancyDTO {
 	@Schema(description = "Number of miscarriages", example = "0")
 	private Integer miscarriages;
 
+	@Schema(description = "Number of term deliveries (>= 37 weeks)", example = "2")
+	private Integer termDeliveries;
+
+	@Schema(description = "Number of preterm deliveries (< 37 weeks)", example = "0")
+	private Integer pretermDeliveries;
+
+	@Schema(description = "Number of stillbirths", example = "0")
+	private Integer stillbirths;
+
+	@Schema(description = "Number of living children", example = "2")
+	private Integer livingChildren;
+
+	@Schema(description = "Number of deceased children", example = "0")
+	private Integer deceasedChildren;
+
+	@Schema(description = "Desired number of children", example = "4")
+	private Integer desiredChildren;
+
+	@Schema(description = "Currently breastfeeding (Y or N)", example = "N")
+	private String breastfeeding;
+
+	@Schema(description = "Age of last child - years", example = "3")
+	private Integer lastChildYears;
+
+	@Schema(description = "Age of last child - months", example = "2")
+	private Integer lastChildMonths;
+
+	@Schema(description = "Age of last child - weeks", example = "0")
+	private Integer lastChildWeeks;
+
+	@Schema(description = "Age of last child - days", example = "0")
+	private Integer lastChildDays;
+
 	@Schema(description = "Risk level", example = "HIGH")
 	private RiskLevel riskLevel;
 
 	@Schema(description = "Pregnancy status", example = "ONGOING")
 	private PregnancyStatus status;
+
+	@Schema(description = "Optimistic lock version")
+	private Integer lock;
 
 	@Schema(description = "Next scheduled antenatal visit date")
 	private LocalDate nextVisitDate;
@@ -196,5 +235,109 @@ public class PregnancyDTO {
 
 	public void setOutcomeDate(LocalDateTime outcomeDate) {
 		this.outcomeDate = outcomeDate;
+	}
+
+	public String getPatientSex() {
+		return patientSex;
+	}
+
+	public void setPatientSex(String patientSex) {
+		this.patientSex = patientSex;
+	}
+
+	public Integer getTermDeliveries() {
+		return termDeliveries;
+	}
+
+	public void setTermDeliveries(Integer termDeliveries) {
+		this.termDeliveries = termDeliveries;
+	}
+
+	public Integer getPretermDeliveries() {
+		return pretermDeliveries;
+	}
+
+	public void setPretermDeliveries(Integer pretermDeliveries) {
+		this.pretermDeliveries = pretermDeliveries;
+	}
+
+	public Integer getStillbirths() {
+		return stillbirths;
+	}
+
+	public void setStillbirths(Integer stillbirths) {
+		this.stillbirths = stillbirths;
+	}
+
+	public Integer getLivingChildren() {
+		return livingChildren;
+	}
+
+	public void setLivingChildren(Integer livingChildren) {
+		this.livingChildren = livingChildren;
+	}
+
+	public Integer getDeceasedChildren() {
+		return deceasedChildren;
+	}
+
+	public void setDeceasedChildren(Integer deceasedChildren) {
+		this.deceasedChildren = deceasedChildren;
+	}
+
+	public Integer getDesiredChildren() {
+		return desiredChildren;
+	}
+
+	public void setDesiredChildren(Integer desiredChildren) {
+		this.desiredChildren = desiredChildren;
+	}
+
+	public String getBreastfeeding() {
+		return breastfeeding;
+	}
+
+	public void setBreastfeeding(String breastfeeding) {
+		this.breastfeeding = breastfeeding;
+	}
+
+	public Integer getLastChildYears() {
+		return lastChildYears;
+	}
+
+	public void setLastChildYears(Integer lastChildYears) {
+		this.lastChildYears = lastChildYears;
+	}
+
+	public Integer getLastChildMonths() {
+		return lastChildMonths;
+	}
+
+	public void setLastChildMonths(Integer lastChildMonths) {
+		this.lastChildMonths = lastChildMonths;
+	}
+
+	public Integer getLastChildWeeks() {
+		return lastChildWeeks;
+	}
+
+	public void setLastChildWeeks(Integer lastChildWeeks) {
+		this.lastChildWeeks = lastChildWeeks;
+	}
+
+	public Integer getLastChildDays() {
+		return lastChildDays;
+	}
+
+	public void setLastChildDays(Integer lastChildDays) {
+		this.lastChildDays = lastChildDays;
+	}
+
+	public Integer getLock() {
+		return lock;
+	}
+
+	public void setLock(Integer lock) {
+		this.lock = lock;
 	}
 }

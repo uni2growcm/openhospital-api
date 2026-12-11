@@ -55,6 +55,7 @@ public class PregnancyMapper extends GenericMapper<Pregnancy, PregnancyDTO> {
 			dto.setPatientCode(patient.getCode());
 			dto.setPatientName(patient.getName());
 			dto.setPatientAge(patient.getAge());
+			dto.setPatientSex(String.valueOf(patient.getSex()));
 		}
 		dto.setDate(pregnancy.getDate());
 		dto.setLmp(pregnancy.getLmp());
@@ -63,8 +64,20 @@ public class PregnancyMapper extends GenericMapper<Pregnancy, PregnancyDTO> {
 		dto.setGravidity(pregnancy.getGravidity());
 		dto.setParity(pregnancy.getParity());
 		dto.setMiscarriages(pregnancy.getMiscarriages());
+		dto.setTermDeliveries(pregnancy.getTermDeliveries());
+		dto.setPretermDeliveries(pregnancy.getPretermDeliveries());
+		dto.setStillbirths(pregnancy.getStillbirths());
+		dto.setLivingChildren(pregnancy.getLivingChildren());
+		dto.setDeceasedChildren(pregnancy.getDeceasedChildren());
+		dto.setDesiredChildren(pregnancy.getDesiredChildren());
+		dto.setBreastfeeding(pregnancy.getBreastfeeding());
+		dto.setLastChildYears(pregnancy.getLastChildYears());
+		dto.setLastChildMonths(pregnancy.getLastChildMonths());
+		dto.setLastChildWeeks(pregnancy.getLastChildWeeks());
+		dto.setLastChildDays(pregnancy.getLastChildDays());
 		dto.setRiskLevel(pregnancy.getRiskLevel());
 		dto.setStatus(pregnancy.getStatus());
+		dto.setLock(pregnancy.getLock());
 		dto.setNextVisitDate(nextVisitDate);
 		dto.setOutcomeDate(outcomeDate);
 		return dto;
