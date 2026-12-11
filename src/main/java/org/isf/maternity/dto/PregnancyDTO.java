@@ -22,17 +22,20 @@
 package org.isf.maternity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+@Schema(description = "Class representing a pregnancy")
 public class PregnancyDTO {
 
 	@Schema(description = "Pregnancy identifier", example = "3021")
 	private Integer id;
 
+	@NotNull
 	@Schema(description = "Patient code", example = "20455")
 	private Integer patientCode;
 
@@ -42,7 +45,10 @@ public class PregnancyDTO {
 	@Schema(description = "Patient age in years", example = "27")
 	private Integer patientAge;
 
-	@Schema(description = "Pregnancy registration date")
+	@Schema(description = "Patient sex", example = "F")
+	private String patientSex;
+
+	@Schema(description = "Pregnancy registration date and time")
 	private LocalDateTime date;
 
 	@Schema(description = "Last menstrual period (LMP) date")
@@ -54,29 +60,62 @@ public class PregnancyDTO {
 	@Schema(description = "Estimated due date adjusted by ultrasound")
 	private LocalDateTime eddScan;
 
-	@Schema(description = "Gravidity (total number of pregnancies)", example = "3")
+	@Schema(description = "Total number of pregnancies (gravidity)", example = "3")
 	private Integer gravidity;
 
-	@Schema(description = "Parity (number of viable pregnancies)", example = "2")
+	@Schema(description = "Number of viable deliveries (parity)", example = "2")
 	private Integer parity;
 
-	@Schema(description = "Number of miscarriages", example = "0")
+	@Schema(description = "Number of miscarriages/abortions", example = "0")
 	private Integer miscarriages;
 
-	@Schema(description = "Risk level", example = "HIGH")
+	@Schema(description = "Number of term deliveries (>= 37 weeks)", example = "2")
+	private Integer termDeliveries;
+
+	@Schema(description = "Number of preterm deliveries (< 37 weeks)", example = "0")
+	private Integer pretermDeliveries;
+
+	@Schema(description = "Number of stillbirths", example = "0")
+	private Integer stillbirths;
+
+	@Schema(description = "Number of living children", example = "2")
+	private Integer livingChildren;
+
+	@Schema(description = "Number of deceased children", example = "0")
+	private Integer deceasedChildren;
+
+	@Schema(description = "Desired number of children", example = "4")
+	private Integer desiredChildren;
+
+	@Schema(description = "Currently breastfeeding (Y or N)", example = "N")
+	private String breastfeeding;
+
+	@Schema(description = "Age of last child - years", example = "3")
+	private Integer lastChildYears;
+
+	@Schema(description = "Age of last child - months", example = "2")
+	private Integer lastChildMonths;
+
+	@Schema(description = "Age of last child - weeks", example = "0")
+	private Integer lastChildWeeks;
+
+	@Schema(description = "Age of last child - days", example = "0")
+	private Integer lastChildDays;
+
+	@Schema(description = "Pregnancy risk level")
 	private RiskLevel riskLevel;
 
-	@Schema(description = "Pregnancy status", example = "ONGOING")
+	@Schema(description = "Pregnancy status")
 	private PregnancyStatus status;
+
+	@Schema(description = "Optimistic lock version")
+	private Integer lock;
 
 	@Schema(description = "Next scheduled antenatal visit date")
 	private LocalDate nextVisitDate;
 
 	@Schema(description = "Delivery or termination outcome date")
 	private LocalDateTime outcomeDate;
-
-	public PregnancyDTO() {
-	}
 
 	public Integer getId() {
 		return id;
@@ -108,6 +147,14 @@ public class PregnancyDTO {
 
 	public void setPatientAge(Integer patientAge) {
 		this.patientAge = patientAge;
+	}
+
+	public String getPatientSex() {
+		return patientSex;
+	}
+
+	public void setPatientSex(String patientSex) {
+		this.patientSex = patientSex;
 	}
 
 	public LocalDateTime getDate() {
@@ -166,6 +213,94 @@ public class PregnancyDTO {
 		this.miscarriages = miscarriages;
 	}
 
+	public Integer getTermDeliveries() {
+		return termDeliveries;
+	}
+
+	public void setTermDeliveries(Integer termDeliveries) {
+		this.termDeliveries = termDeliveries;
+	}
+
+	public Integer getPretermDeliveries() {
+		return pretermDeliveries;
+	}
+
+	public void setPretermDeliveries(Integer pretermDeliveries) {
+		this.pretermDeliveries = pretermDeliveries;
+	}
+
+	public Integer getStillbirths() {
+		return stillbirths;
+	}
+
+	public void setStillbirths(Integer stillbirths) {
+		this.stillbirths = stillbirths;
+	}
+
+	public Integer getLivingChildren() {
+		return livingChildren;
+	}
+
+	public void setLivingChildren(Integer livingChildren) {
+		this.livingChildren = livingChildren;
+	}
+
+	public Integer getDeceasedChildren() {
+		return deceasedChildren;
+	}
+
+	public void setDeceasedChildren(Integer deceasedChildren) {
+		this.deceasedChildren = deceasedChildren;
+	}
+
+	public Integer getDesiredChildren() {
+		return desiredChildren;
+	}
+
+	public void setDesiredChildren(Integer desiredChildren) {
+		this.desiredChildren = desiredChildren;
+	}
+
+	public String getBreastfeeding() {
+		return breastfeeding;
+	}
+
+	public void setBreastfeeding(String breastfeeding) {
+		this.breastfeeding = breastfeeding;
+	}
+
+	public Integer getLastChildYears() {
+		return lastChildYears;
+	}
+
+	public void setLastChildYears(Integer lastChildYears) {
+		this.lastChildYears = lastChildYears;
+	}
+
+	public Integer getLastChildMonths() {
+		return lastChildMonths;
+	}
+
+	public void setLastChildMonths(Integer lastChildMonths) {
+		this.lastChildMonths = lastChildMonths;
+	}
+
+	public Integer getLastChildWeeks() {
+		return lastChildWeeks;
+	}
+
+	public void setLastChildWeeks(Integer lastChildWeeks) {
+		this.lastChildWeeks = lastChildWeeks;
+	}
+
+	public Integer getLastChildDays() {
+		return lastChildDays;
+	}
+
+	public void setLastChildDays(Integer lastChildDays) {
+		this.lastChildDays = lastChildDays;
+	}
+
 	public RiskLevel getRiskLevel() {
 		return riskLevel;
 	}
@@ -180,6 +315,14 @@ public class PregnancyDTO {
 
 	public void setStatus(PregnancyStatus status) {
 		this.status = status;
+	}
+
+	public Integer getLock() {
+		return lock;
+	}
+
+	public void setLock(Integer lock) {
+		this.lock = lock;
 	}
 
 	public LocalDate getNextVisitDate() {
