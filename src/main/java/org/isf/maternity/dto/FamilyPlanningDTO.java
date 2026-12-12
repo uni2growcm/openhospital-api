@@ -40,6 +40,7 @@ public class FamilyPlanningDTO {
     private String notes;
     private List<FamilyPlanningMethodHistoryDTO> methodHistory;
     private List<FamilyPlanningVisitDTO> visits;
+    private long visitsCount;
     private Integer lock;
 
     public Integer getId() {
@@ -112,6 +113,14 @@ public class FamilyPlanningDTO {
 
     public void setVisits(List<FamilyPlanningVisitDTO> visits) {
         this.visits = visits;
+    }
+
+    public long getVisitsCount() {
+        return visitsCount;
+    }
+
+    public void setVisitsCount(long visitsCount) {
+        this.visitsCount = visitsCount;
     }
 
     public Integer getLock() {

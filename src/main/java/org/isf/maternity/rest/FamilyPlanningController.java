@@ -336,6 +336,7 @@ public class FamilyPlanningController {
 
     private FamilyPlanningDTO mapSummary(FamilyPlanning familyPlanning) throws OHServiceException {
         FamilyPlanningDTO dto = mapper.map2DTO(familyPlanning);
+                  dto.setVisitsCount(visitManager.countVisits(familyPlanning.getId()));
         FamilyPlanningVisit lastVisit = visitManager.getLastVisit(familyPlanning.getId());
         if (lastVisit != null) {
             dto.setNextAppointmentDate(lastVisit.getNextAppointmentDate());
