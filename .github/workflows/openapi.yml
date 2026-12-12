@@ -42,27 +42,47 @@ jobs:
           echo "FORK_REPO: ${{ env.FORK_REPO }}"
           echo "BRANCH_NAME: ${{ env.BRANCH_NAME }}"
 
+      - name: Checkout core
+        run: |
+          git clone --no-single-branch https://github.com/${{ env.FORK_REPO }}.git openhospital-core
+          pushd openhospital-core
+          if [ -n "${GITHUB_BASE_REF}" ]; then
+            if git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}"; then
+              git merge --no-commit --no-ff "origin/${GITHUB_BASE_REF}"
+            else
+              git checkout -B "${GITHUB_BASE_REF}" "origin/${GITHUB_BASE_REF}" || git checkout develop
+            fi
+          else
+            git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}" || git checkout develop
+          fi
+          popd
+      
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'zulu'
           java-version: 21
           java-package: jdk
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            openhospital-core/pom.xml
 
-      - name: Checkout core
-        run: |
-          git clone --depth=1 --no-single-branch https://github.com/${{ env.FORK_REPO }}.git openhospital-core
-          pushd openhospital-core
-          git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}" \
-            || { [ -n "${GITHUB_BASE_REF}" ] && git checkout -B "${GITHUB_BASE_REF}" "origin/${GITHUB_BASE_REF}"; } \
-            || git checkout develop
-          popd
-      
       - name: Install core
         run: |
           pushd openhospital-core
-          mvn install -DskipTests=true
+          for attempt in 1 2 3; do
+            if mvn install -DskipTests=true; then
+              popd
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Core install failed (attempt $attempt/3); retrying after a short delay."
+              sleep $((attempt * 15))
+            fi
+          done
           popd
+          exit 1
 
       - name: Generate JWT Token
         id: jwt
