@@ -22,17 +22,20 @@
 package org.isf.maternity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+@Schema(description = "Class representing a pregnancy")
 public class PregnancyDTO {
 
 	@Schema(description = "Pregnancy identifier", example = "3021")
 	private Integer id;
 
+	@NotNull
 	@Schema(description = "Patient code", example = "20455")
 	private Integer patientCode;
 
@@ -45,7 +48,7 @@ public class PregnancyDTO {
 	@Schema(description = "Patient sex", example = "F")
 	private String patientSex;
 
-	@Schema(description = "Pregnancy registration date")
+	@Schema(description = "Pregnancy registration date and time")
 	private LocalDateTime date;
 
 	@Schema(description = "Last menstrual period (LMP) date")
@@ -57,13 +60,13 @@ public class PregnancyDTO {
 	@Schema(description = "Estimated due date adjusted by ultrasound")
 	private LocalDateTime eddScan;
 
-	@Schema(description = "Gravidity (total number of pregnancies)", example = "3")
+	@Schema(description = "Total number of pregnancies (gravidity)", example = "3")
 	private Integer gravidity;
 
-	@Schema(description = "Parity (number of viable pregnancies)", example = "2")
+	@Schema(description = "Number of viable deliveries (parity)", example = "2")
 	private Integer parity;
 
-	@Schema(description = "Number of miscarriages", example = "0")
+	@Schema(description = "Number of miscarriages/abortions", example = "0")
 	private Integer miscarriages;
 
 	@Schema(description = "Number of term deliveries (>= 37 weeks)", example = "2")
@@ -99,10 +102,10 @@ public class PregnancyDTO {
 	@Schema(description = "Age of last child - days", example = "0")
 	private Integer lastChildDays;
 
-	@Schema(description = "Risk level", example = "HIGH")
+	@Schema(description = "Pregnancy risk level")
 	private RiskLevel riskLevel;
 
-	@Schema(description = "Pregnancy status", example = "ONGOING")
+	@Schema(description = "Pregnancy status")
 	private PregnancyStatus status;
 
 	@Schema(description = "Optimistic lock version")
@@ -113,9 +116,6 @@ public class PregnancyDTO {
 
 	@Schema(description = "Delivery or termination outcome date")
 	private LocalDateTime outcomeDate;
-
-	public PregnancyDTO() {
-	}
 
 	public Integer getId() {
 		return id;
@@ -147,6 +147,14 @@ public class PregnancyDTO {
 
 	public void setPatientAge(Integer patientAge) {
 		this.patientAge = patientAge;
+	}
+
+	public String getPatientSex() {
+		return patientSex;
+	}
+
+	public void setPatientSex(String patientSex) {
+		this.patientSex = patientSex;
 	}
 
 	public LocalDateTime getDate() {
@@ -203,46 +211,6 @@ public class PregnancyDTO {
 
 	public void setMiscarriages(Integer miscarriages) {
 		this.miscarriages = miscarriages;
-	}
-
-	public RiskLevel getRiskLevel() {
-		return riskLevel;
-	}
-
-	public void setRiskLevel(RiskLevel riskLevel) {
-		this.riskLevel = riskLevel;
-	}
-
-	public PregnancyStatus getStatus() {
-		return status;
-	}
-
-	public void setStatus(PregnancyStatus status) {
-		this.status = status;
-	}
-
-	public LocalDate getNextVisitDate() {
-		return nextVisitDate;
-	}
-
-	public void setNextVisitDate(LocalDate nextVisitDate) {
-		this.nextVisitDate = nextVisitDate;
-	}
-
-	public LocalDateTime getOutcomeDate() {
-		return outcomeDate;
-	}
-
-	public void setOutcomeDate(LocalDateTime outcomeDate) {
-		this.outcomeDate = outcomeDate;
-	}
-
-	public String getPatientSex() {
-		return patientSex;
-	}
-
-	public void setPatientSex(String patientSex) {
-		this.patientSex = patientSex;
 	}
 
 	public Integer getTermDeliveries() {
@@ -333,11 +301,43 @@ public class PregnancyDTO {
 		this.lastChildDays = lastChildDays;
 	}
 
+	public RiskLevel getRiskLevel() {
+		return riskLevel;
+	}
+
+	public void setRiskLevel(RiskLevel riskLevel) {
+		this.riskLevel = riskLevel;
+	}
+
+	public PregnancyStatus getStatus() {
+		return status;
+	}
+
+	public void setStatus(PregnancyStatus status) {
+		this.status = status;
+	}
+
 	public Integer getLock() {
 		return lock;
 	}
 
 	public void setLock(Integer lock) {
 		this.lock = lock;
+	}
+
+	public LocalDate getNextVisitDate() {
+		return nextVisitDate;
+	}
+
+	public void setNextVisitDate(LocalDate nextVisitDate) {
+		this.nextVisitDate = nextVisitDate;
+	}
+
+	public LocalDateTime getOutcomeDate() {
+		return outcomeDate;
+	}
+
+	public void setOutcomeDate(LocalDateTime outcomeDate) {
+		this.outcomeDate = outcomeDate;
 	}
 }

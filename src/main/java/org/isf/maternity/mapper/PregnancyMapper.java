@@ -25,6 +25,8 @@ import org.isf.maternity.dto.PregnancyDTO;
 import org.isf.maternity.dto.PregnancyStatsDTO;
 import org.isf.maternity.model.Pregnancy;
 import org.isf.maternity.model.PregnancyStats;
+import org.isf.maternity.model.PregnancyStatus;
+import org.isf.maternity.model.RiskLevel;
 import org.isf.patient.model.Patient;
 import org.isf.shared.GenericMapper;
 import org.springframework.stereotype.Component;
@@ -81,6 +83,36 @@ public class PregnancyMapper extends GenericMapper<Pregnancy, PregnancyDTO> {
 		dto.setNextVisitDate(nextVisitDate);
 		dto.setOutcomeDate(outcomeDate);
 		return dto;
+	}
+
+	public void applyDtoToModel(PregnancyDTO dto, Pregnancy target, Patient patient) {
+		target.setPatient(patient);
+		target.setDate(dto.getDate() != null ? dto.getDate() : LocalDateTime.now());
+		target.setLmp(dto.getLmp());
+		if (dto.getEddLmp() != null) {
+			target.setEddLmp(dto.getEddLmp());
+		} else if (dto.getLmp() != null) {
+			target.setEddLmp(dto.getLmp().plusDays(280));
+		} else {
+			target.setEddLmp(null);
+		}
+		target.setEddScan(dto.getEddScan());
+		target.setGravidity(dto.getGravidity());
+		target.setParity(dto.getParity());
+		target.setMiscarriages(dto.getMiscarriages());
+		target.setTermDeliveries(dto.getTermDeliveries());
+		target.setPretermDeliveries(dto.getPretermDeliveries());
+		target.setStillbirths(dto.getStillbirths());
+		target.setLivingChildren(dto.getLivingChildren());
+		target.setDeceasedChildren(dto.getDeceasedChildren());
+		target.setDesiredChildren(dto.getDesiredChildren());
+		target.setBreastfeeding(dto.getBreastfeeding());
+		target.setLastChildYears(dto.getLastChildYears());
+		target.setLastChildMonths(dto.getLastChildMonths());
+		target.setLastChildWeeks(dto.getLastChildWeeks());
+		target.setLastChildDays(dto.getLastChildDays());
+		target.setRiskLevel(dto.getRiskLevel() != null ? dto.getRiskLevel() : RiskLevel.LOW);
+		target.setStatus(dto.getStatus() != null ? dto.getStatus() : PregnancyStatus.ONGOING);
 	}
 
 	public PregnancyStatsDTO mapStats2DTO(PregnancyStats stats) {
