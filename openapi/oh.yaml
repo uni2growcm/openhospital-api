@@ -935,6 +935,65 @@ paths:
                 $ref: "#/components/schemas/PregnancyDTO"
       security:
       - bearerAuth: []
+  /pregnancies/{id}/visits/{visitId}:
+    get:
+      tags:
+      - Pregnancies
+      operationId: getPregnancyVisitById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: visitId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PregnancyVisitDTO"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Pregnancies
+      operationId: updatePregnancyVisit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: visitId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PregnancyVisitDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PregnancyVisitDTO"
+      security:
+      - bearerAuth: []
   /patientvaccines/{code}:
     put:
       tags:
@@ -3254,6 +3313,55 @@ paths:
                 $ref: "#/components/schemas/PregnancyDTO"
       security:
       - bearerAuth: []
+  /pregnancies/{id}/visits:
+    get:
+      tags:
+      - Pregnancies
+      operationId: getPregnancyVisits
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PregnancyVisitDTO"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Pregnancies
+      operationId: createPregnancyVisit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PregnancyVisitDTO"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PregnancyVisitDTO"
+      security:
+      - bearerAuth: []
   /patientvaccines:
     post:
       tags:
@@ -5042,13 +5150,13 @@ paths:
                 type: boolean
       security:
       - bearerAuth: []
-  /pregnancies/patient/{patientCode}/active:
+  /pregnancies/{id}/delivery:
     get:
       tags:
       - Pregnancies
-      operationId: hasActivePregnancy
+      operationId: getPregnancyDelivery
       parameters:
-      - name: patientCode
+      - name: id
         in: path
         required: true
         schema:
@@ -5060,7 +5168,7 @@ paths:
           content:
             application/json:
               schema:
-                type: boolean
+                $ref: "#/components/schemas/PregnancyDeliveryDTO"
       security:
       - bearerAuth: []
   /pregnancies/stats:
@@ -5134,13 +5242,13 @@ paths:
                 $ref: "#/components/schemas/PregnancyStatsDTO"
       security:
       - bearerAuth: []
-  /pregnancies/{id}/visits:
+  /pregnancies/patient/{patientCode}/active:
     get:
       tags:
       - Pregnancies
-      operationId: getPregnancyVisits
+      operationId: hasActivePregnancy
       parameters:
-      - name: id
+      - name: patientCode
         in: path
         required: true
         schema:
@@ -5152,115 +5260,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/PregnancyVisitDTO"
-      security:
-      - bearerAuth: []
-    post:
-      tags:
-      - Pregnancies
-      operationId: createPregnancyVisit
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PregnancyVisitDTO"
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PregnancyVisitDTO"
-      security:
-      - bearerAuth: []
-  /pregnancies/{id}/visits/{visitId}:
-    get:
-      tags:
-      - Pregnancies
-      operationId: getPregnancyVisitById
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      - name: visitId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PregnancyVisitDTO"
-      security:
-      - bearerAuth: []
-    put:
-      tags:
-      - Pregnancies
-      operationId: updatePregnancyVisit
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      - name: visitId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PregnancyVisitDTO"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PregnancyVisitDTO"
-      security:
-      - bearerAuth: []
-  /pregnancies/{id}/delivery:
-    get:
-      tags:
-      - Pregnancies
-      operationId: getPregnancyDelivery
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PregnancyDeliveryDTO"
+                type: boolean
       security:
       - bearerAuth: []
   /plugins:
@@ -9237,6 +9237,117 @@ components:
           description: Delivery or termination outcome date
       required:
       - patientCode
+    PregnancyVisitDTO:
+      type: object
+      description: Class representing a pregnancy consultation visit (prenatal or
+        postnatal)
+      properties:
+        id:
+          type: integer
+          format: int32
+          description: Visit identifier
+          example: 101
+        pregnancyId:
+          type: integer
+          format: int32
+          description: Pregnancy identifier
+          example: 3021
+        visitDate:
+          type: string
+          format: date-time
+          description: Visit date and time
+        visitTypeCode:
+          type: string
+          description: Visit typology code
+          example: ANC4
+        visitTypeDescription:
+          type: string
+          description: Visit typology description
+          example: ANC 4
+        gestationalAge:
+          type: string
+          description: Gestational age at visit (weeks+days)
+          example: 32+1
+        maternalWeight:
+          type: number
+          format: double
+          description: Maternal weight in kg
+          example: 70.5
+        systolicBP:
+          type: integer
+          format: int32
+          description: Systolic blood pressure (mmHg)
+          example: 142
+        diastolicBP:
+          type: integer
+          format: int32
+          description: Diastolic blood pressure (mmHg)
+          example: 92
+        temperature:
+          type: number
+          format: double
+          description: Body temperature in Celsius
+          example: 36.8
+        fundalHeight:
+          type: number
+          format: double
+          description: Fundal height in cm
+          example: 31.0
+        abdominalCircumference:
+          type: number
+          format: double
+          description: Abdominal circumference in cm
+          example: 95.0
+        fetalHeartRate:
+          type: integer
+          format: int32
+          description: Fetal heart rate in bpm
+          example: 142
+        fetalPresentation:
+          type: string
+          description: Fetal presentation
+          example: Cephalic
+        cephalicEngagement:
+          type: string
+          description: Cephalic engagement
+        edemaPresence:
+          type: string
+          description: Edema presence
+          example: Mild
+        conjunctivaStatus:
+          type: string
+          description: Conjunctiva status
+        lowerLimbs:
+          type: string
+          description: Lower limbs examination
+        breasts:
+          type: string
+          description: Breasts examination
+        vaginalExam:
+          type: string
+          description: Vaginal examination
+        urineProtein:
+          type: string
+          description: Urine protein result
+          example: "+"
+        urineGlucose:
+          type: string
+          description: Urine glucose result
+          example: Neg
+        nextAppointmentDate:
+          type: string
+          format: date
+          description: Next scheduled appointment date
+        clinicalNotes:
+          type: string
+          description: Clinical notes and observations
+        postnatal:
+          type: boolean
+          description: Whether the visit occurred after delivery (postnatal)
+        lock:
+          type: integer
+          format: int32
+          description: Optimistic lock version
     PatientVaccineDTO:
       type: object
       properties:
@@ -10923,7 +11034,7 @@ components:
         birthOrder:
           type: string
           description: Birth order
-          example: "1"
+          example: 1
         birthWeight:
           type: number
           format: double
@@ -11035,116 +11146,6 @@ components:
           description: Newborns delivered
           items:
             $ref: "#/components/schemas/NewbornDTO"
-    PregnancyVisitDTO:
-      type: object
-      description: Class representing a pregnancy consultation visit (prenatal or postnatal)
-      properties:
-        id:
-          type: integer
-          format: int32
-          description: Visit identifier
-          example: 101
-        pregnancyId:
-          type: integer
-          format: int32
-          description: Pregnancy identifier
-          example: 3021
-        visitDate:
-          type: string
-          format: date-time
-          description: Visit date and time
-        visitTypeCode:
-          type: string
-          description: Visit typology code
-          example: ANC4
-        visitTypeDescription:
-          type: string
-          description: Visit typology description
-          example: ANC 4
-        gestationalAge:
-          type: string
-          description: Gestational age at visit (weeks+days)
-          example: 32+1
-        maternalWeight:
-          type: number
-          format: double
-          description: Maternal weight in kg
-          example: 70.5
-        systolicBP:
-          type: integer
-          format: int32
-          description: Systolic blood pressure (mmHg)
-          example: 142
-        diastolicBP:
-          type: integer
-          format: int32
-          description: Diastolic blood pressure (mmHg)
-          example: 92
-        temperature:
-          type: number
-          format: double
-          description: Body temperature in Celsius
-          example: 36.8
-        fundalHeight:
-          type: number
-          format: double
-          description: Fundal height in cm
-          example: 31.0
-        abdominalCircumference:
-          type: number
-          format: double
-          description: Abdominal circumference in cm
-          example: 95.0
-        fetalHeartRate:
-          type: integer
-          format: int32
-          description: Fetal heart rate in bpm
-          example: 142
-        fetalPresentation:
-          type: string
-          description: Fetal presentation
-          example: Cephalic
-        cephalicEngagement:
-          type: string
-          description: Cephalic engagement
-        edemaPresence:
-          type: string
-          description: Edema presence
-          example: Mild
-        conjunctivaStatus:
-          type: string
-          description: Conjunctiva status
-        lowerLimbs:
-          type: string
-          description: Lower limbs examination
-        breasts:
-          type: string
-          description: Breasts examination
-        vaginalExam:
-          type: string
-          description: Vaginal examination
-        urineProtein:
-          type: string
-          description: Urine protein result
-          example: +
-        urineGlucose:
-          type: string
-          description: Urine glucose result
-          example: Neg
-        nextAppointmentDate:
-          type: string
-          format: date
-          description: Next scheduled appointment date
-        clinicalNotes:
-          type: string
-          description: Clinical notes and observations
-        postnatal:
-          type: boolean
-          description: Whether the visit occurred after delivery (postnatal)
-        lock:
-          type: integer
-          format: int32
-          description: Optimistic lock version
     PregnancyStatsDTO:
       type: object
       properties:
