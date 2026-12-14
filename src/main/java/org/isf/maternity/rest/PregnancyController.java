@@ -23,6 +23,7 @@ package org.isf.maternity.rest;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.isf.maternity.dto.PregnancyDTO;
 import org.isf.maternity.dto.PregnancyStatsDTO;
 import org.isf.maternity.manager.PregnancyBrowserManager;
@@ -31,15 +32,26 @@ import org.isf.maternity.model.Pregnancy;
 import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.RiskLevel;
+import org.isf.maternity.service.PregnancyIoOperationRepository;
+import org.isf.patient.manager.PatientBrowserManager;
+import org.isf.patient.model.Patient;
+import org.isf.shared.exceptions.OHAPIException;
 import org.isf.utils.exception.OHServiceException;
+import org.isf.utils.exception.model.OHExceptionMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
@@ -59,10 +71,21 @@ public class PregnancyController {
 
 	private final PregnancyBrowserManager pregnancyManager;
 
+	private final PregnancyIoOperationRepository pregnancyRepository;
+
+	private final PatientBrowserManager patientManager;
+
 	private final PregnancyMapper pregnancyMapper;
 
-	public PregnancyController(PregnancyBrowserManager pregnancyManager, PregnancyMapper pregnancyMapper) {
+	public PregnancyController(
+		PregnancyBrowserManager pregnancyManager,
+		PregnancyIoOperationRepository pregnancyRepository,
+		PatientBrowserManager patientManager,
+		PregnancyMapper pregnancyMapper
+	) {
 		this.pregnancyManager = pregnancyManager;
+		this.pregnancyRepository = pregnancyRepository;
+		this.patientManager = patientManager;
 		this.pregnancyMapper = pregnancyMapper;
 	}
 
@@ -149,6 +172,47 @@ public class PregnancyController {
 		return pregnancyMapper.mapStats2DTO(stats);
 	}
 
+	@GetMapping("/{id}")
+	public PregnancyDTO getPregnancy(@PathVariable("id") Integer id) throws OHServiceException {
+		LOGGER.info("Get pregnancy by id: {}", id);
+		Pregnancy pregnancy = pregnancyRepository.findById(id)
+			.orElseThrow(() -> new OHAPIException(new OHExceptionMessage("Pregnancy not found."), HttpStatus.NOT_FOUND));
+		return pregnancyMapper.map2DTO(pregnancy);
+	}
+
+	@GetMapping("/patient/{patientCode}/active")
+	public Boolean hasActivePregnancy(@PathVariable("patientCode") Integer patientCode) throws OHServiceException {
+		LOGGER.info("Check active pregnancy for patient: {}", patientCode);
+		return pregnancyManager.hasActivePregnancy(patientCode);
+	}
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	public PregnancyDTO newPregnancy(@Valid @RequestBody PregnancyDTO pregnancyDTO) throws OHServiceException {
+		LOGGER.info("Create new pregnancy for patient: {}", pregnancyDTO.getPatientCode());
+		validateLmpNotInFuture(pregnancyDTO);
+		Patient patient = resolveFemalePatient(pregnancyDTO.getPatientCode());
+		Pregnancy pregnancy = new Pregnancy();
+		pregnancyMapper.applyDtoToModel(pregnancyDTO, pregnancy, patient);
+		Pregnancy created = pregnancyManager.newPregnancy(pregnancy);
+		return pregnancyMapper.map2DTO(created);
+	}
+
+	@PutMapping("/{id}")
+	public PregnancyDTO updatePregnancy(
+		@PathVariable("id") Integer id,
+		@Valid @RequestBody PregnancyDTO pregnancyDTO
+	) throws OHServiceException {
+		LOGGER.info("Update pregnancy id: {}", id);
+		validateLmpNotInFuture(pregnancyDTO);
+		Pregnancy existing = pregnancyRepository.findById(id)
+			.orElseThrow(() -> new OHAPIException(new OHExceptionMessage("Pregnancy not found."), HttpStatus.NOT_FOUND));
+		Patient patient = resolveFemalePatient(pregnancyDTO.getPatientCode());
+		pregnancyMapper.applyDtoToModel(pregnancyDTO, existing, patient);
+		Pregnancy updated = pregnancyManager.updatePregnancy(existing);
+		return pregnancyMapper.map2DTO(updated);
+	}
+
 	private LocalDateTime resolveOutcomeDate(Pregnancy pregnancy, Map<Integer, LocalDateTime> deliveryDates) {
 		LocalDateTime deliveryDate = deliveryDates.get(pregnancy.getId());
 		if (deliveryDate != null) {
@@ -158,5 +222,25 @@ public class PregnancyController {
 			return pregnancy.getLastModifiedDate();
 		}
 		return null;
+	}
+
+	private void validateLmpNotInFuture(PregnancyDTO pregnancyDTO) throws OHAPIException {
+		if (pregnancyDTO.getLmp() != null && pregnancyDTO.getLmp().toLocalDate().isAfter(LocalDate.now())) {
+			throw new OHAPIException(new OHExceptionMessage("LMP date cannot be in the future."), HttpStatus.BAD_REQUEST);
+		}
+	}
+
+	private Patient resolveFemalePatient(Integer patientCode) throws OHServiceException {
+		if (patientCode == null) {
+			throw new OHAPIException(new OHExceptionMessage("Patient is required."), HttpStatus.BAD_REQUEST);
+		}
+		Patient patient = patientManager.getPatientById(patientCode);
+		if (patient == null) {
+			throw new OHAPIException(new OHExceptionMessage("Patient not found."), HttpStatus.NOT_FOUND);
+		}
+		if (Character.toUpperCase(patient.getSex()) != 'F') {
+			throw new OHAPIException(new OHExceptionMessage("Only female patients can have a pregnancy."), HttpStatus.BAD_REQUEST);
+		}
+		return patient;
 	}
 }
