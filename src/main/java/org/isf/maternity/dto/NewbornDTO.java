@@ -22,6 +22,8 @@
 package org.isf.maternity.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.isf.maternity.model.CryTime;
+import org.isf.maternity.model.HivStatus;
 import org.isf.maternity.model.NeonatalStatus;
 
 import java.time.LocalDateTime;
@@ -37,6 +39,12 @@ public class NewbornDTO {
 
 	@Schema(description = "Baby full name")
 	private String babyName;
+
+	@Schema(description = "Baby first name")
+	private String firstName;
+
+	@Schema(description = "Baby last name")
+	private String secondName;
 
 	@Schema(description = "Baby sex", example = "F")
 	private String babySex;
@@ -70,6 +78,15 @@ public class NewbornDTO {
 
 	@Schema(description = "Complication notes")
 	private String complication;
+
+	@Schema(description = "Cry time")
+	private CryTime cryTime;
+
+	@Schema(description = "Congenital anomalies")
+	private String congenitalAnomalies;
+
+	@Schema(description = "HIV status")
+	private HivStatus hivStatus;
 
 	public NewbornDTO() {
 	}
@@ -184,5 +201,45 @@ public class NewbornDTO {
 
 	public void setComplication(String complication) {
 		this.complication = complication;
+	}
+
+	public String getFirstName() {
+		return firstName;
+	}
+
+	public void setFirstName(String firstName) {
+		this.firstName = firstName;
+	}
+
+	public String getSecondName() {
+		return secondName;
+	}
+
+	public void setSecondName(String secondName) {
+		this.secondName = secondName;
+	}
+
+	public CryTime getCryTime() {
+		return cryTime;
+	}
+
+	public void setCryTime(CryTime cryTime) {
+		this.cryTime = cryTime;
+	}
+
+	public String getCongenitalAnomalies() {
+		return congenitalAnomalies;
+	}
+
+	public void setCongenitalAnomalies(String congenitalAnomalies) {
+		this.congenitalAnomalies = congenitalAnomalies;
+	}
+
+	public HivStatus getHivStatus() {
+		return hivStatus;
+	}
+
+	public void setHivStatus(HivStatus hivStatus) {
+		this.hivStatus = hivStatus;
 	}
 }

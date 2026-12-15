@@ -24,6 +24,7 @@ package org.isf.maternity.rest;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.isf.maternity.dto.NewbornDTO;
 import org.isf.maternity.dto.PregnancyDTO;
 import org.isf.maternity.dto.PregnancyDeliveryDTO;
 import org.isf.maternity.dto.PregnancyStatsDTO;
@@ -48,6 +49,7 @@ import org.isf.patient.manager.PatientBrowserManager;
 import org.isf.patient.model.Patient;
 import org.isf.shared.exceptions.OHAPIException;
 import org.isf.typology.manager.TypologyBrowserManager;
+import org.isf.typology.model.Family;
 import org.isf.typology.model.Typology;
 import org.isf.utils.exception.OHServiceException;
 import org.isf.utils.exception.model.OHExceptionMessage;
@@ -58,6 +60,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -71,8 +74,12 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 
 @RestController
@@ -260,6 +267,27 @@ public class PregnancyController {
 		return pregnancyMapper.map2DTO(updated);
 	}
 
+	@DeleteMapping("/{id}")
+	public ResponseEntity<Boolean> deletePregnancy(@PathVariable("id") Integer id) throws OHServiceException {
+		LOGGER.info("Delete pregnancy id: {}", id);
+		Pregnancy existing = findPregnancyOrThrow(id);
+		if (deliveryManager.hasDelivery(id)) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Cannot delete a pregnancy that has a recorded delivery"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		List<PregnancyVisit> visits = visitManager.getVisitsByPregnancy(id);
+		if (visits != null && !visits.isEmpty()) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Cannot delete a pregnancy that has recorded visits"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		pregnancyManager.deletePregnancy(existing);
+		return ResponseEntity.ok(true);
+	}
+
 	@GetMapping("/{id}/visits")
 	public List<PregnancyVisitDTO> getPregnancyVisits(@PathVariable Integer id) throws OHServiceException {
 		LOGGER.info("Get visits for pregnancy id: {}", id);
@@ -319,6 +347,18 @@ public class PregnancyController {
 		return visitMapper.map2DTO(updated, deliveryDate);
 	}
 
+	@DeleteMapping("/{id}/visits/{visitId}")
+	public ResponseEntity<Boolean> deletePregnancyVisit(
+		@PathVariable Integer id,
+		@PathVariable Integer visitId
+	) throws OHServiceException {
+		LOGGER.info("Delete visit {} for pregnancy id: {}", visitId, id);
+		findPregnancyOrThrow(id);
+		PregnancyVisit existing = findVisitForPregnancyOrThrow(id, visitId);
+		visitManager.deleteVisit(existing);
+		return ResponseEntity.ok(true);
+	}
+
 	@GetMapping("/{id}/delivery")
 	public ResponseEntity<PregnancyDeliveryDTO> getPregnancyDelivery(@PathVariable Integer id) throws OHServiceException {
 		LOGGER.info("Get delivery for pregnancy id: {}", id);
@@ -329,6 +369,153 @@ public class PregnancyController {
 		}
 		List<Newborn> newborns = newbornManager.getNewbornsByDelivery(delivery.getId());
 		return ResponseEntity.ok(deliveryMapper.map2DTO(delivery, newborns));
+	}
+
+	@PostMapping("/{id}/delivery")
+	@ResponseStatus(HttpStatus.CREATED)
+	public PregnancyDeliveryDTO createPregnancyDelivery(
+		@PathVariable Integer id,
+		@RequestBody PregnancyDeliveryDTO deliveryDTO
+	) throws OHServiceException {
+		LOGGER.info("Create delivery for pregnancy id: {}", id);
+		Pregnancy pregnancy = findPregnancyOrThrow(id);
+		if (deliveryManager.getDeliveryByPregnancy(id) != null) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Delivery already exists for pregnancy id: " + id),
+				HttpStatus.CONFLICT
+			);
+		}
+		Typology deliveryType = validateAndResolveDeliveryInput(deliveryDTO);
+		PregnancyDelivery delivery = new PregnancyDelivery();
+		deliveryMapper.applyDtoToEntity(deliveryDTO, delivery, pregnancy, deliveryType);
+		PregnancyDelivery savedDelivery = deliveryManager.newDelivery(delivery);
+		pregnancyManager.closePregnancy(pregnancy.getId(), PregnancyStatus.COMPLETED);
+
+		List<Newborn> savedNewborns = new ArrayList<>();
+		for (NewbornDTO nbDto : deliveryDTO.getNewborns()) {
+			Newborn newborn = new Newborn();
+			deliveryMapper.applyNewbornDtoToEntity(nbDto, newborn, savedDelivery, pregnancy, deliveryDTO);
+			savedNewborns.add(newbornManager.newNewborn(newborn));
+		}
+		return deliveryMapper.map2DTO(savedDelivery, savedNewborns);
+	}
+
+	@PutMapping("/{id}/delivery")
+	public PregnancyDeliveryDTO updatePregnancyDelivery(
+		@PathVariable Integer id,
+		@RequestBody PregnancyDeliveryDTO deliveryDTO
+	) throws OHServiceException {
+		LOGGER.info("Update delivery for pregnancy id: {}", id);
+		Pregnancy pregnancy = findPregnancyOrThrow(id);
+		PregnancyDelivery existing = deliveryManager.getDeliveryByPregnancy(id);
+		if (existing == null) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Delivery not found for pregnancy id: " + id),
+				HttpStatus.NOT_FOUND
+			);
+		}
+		Typology deliveryType = validateAndResolveDeliveryInput(deliveryDTO);
+		deliveryMapper.applyDtoToEntity(deliveryDTO, existing, pregnancy, deliveryType);
+		PregnancyDelivery updatedDelivery = deliveryManager.updateDelivery(existing);
+		pregnancyManager.closePregnancy(pregnancy.getId(), PregnancyStatus.COMPLETED);
+
+		List<Newborn> currentNewborns = newbornManager.getNewbornsByDelivery(updatedDelivery.getId());
+		Map<Integer, Newborn> existingById = new HashMap<>();
+		for (Newborn current : currentNewborns) {
+			if (current.getId() != null) {
+				existingById.put(current.getId(), current);
+			}
+		}
+
+		Set<Integer> retainedIds = new HashSet<>();
+		List<Newborn> savedNewborns = new ArrayList<>();
+		for (NewbornDTO nbDto : deliveryDTO.getNewborns()) {
+			Newborn existingNb = nbDto.getId() != null ? existingById.get(nbDto.getId()) : null;
+			if (existingNb != null) {
+				deliveryMapper.applyNewbornDtoToEntity(nbDto, existingNb, updatedDelivery, pregnancy, deliveryDTO);
+				savedNewborns.add(newbornManager.updateNewborn(existingNb));
+				retainedIds.add(existingNb.getId());
+			} else {
+				Newborn newborn = new Newborn();
+				deliveryMapper.applyNewbornDtoToEntity(nbDto, newborn, updatedDelivery, pregnancy, deliveryDTO);
+				savedNewborns.add(newbornManager.newNewborn(newborn));
+			}
+		}
+
+		for (Newborn current : currentNewborns) {
+			if (current.getId() != null && !retainedIds.contains(current.getId())) {
+				newbornManager.deleteNewborn(current);
+			}
+		}
+
+		return deliveryMapper.map2DTO(updatedDelivery, savedNewborns);
+	}
+
+	private Typology validateAndResolveDeliveryInput(PregnancyDeliveryDTO deliveryDTO) throws OHServiceException {
+		if (deliveryDTO == null || deliveryDTO.getDeliveryDate() == null) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Delivery date is required"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		if (deliveryDTO.getDeliveryDate().isAfter(LocalDateTime.now())) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Delivery date cannot be in the future"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		if (deliveryDTO.getDeliveryTypeCode() == null || deliveryDTO.getDeliveryTypeCode().isBlank()) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Delivery type is required"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		if (deliveryDTO.getNewborns() == null || deliveryDTO.getNewborns().isEmpty()) {
+			throw new OHAPIException(
+				new OHExceptionMessage("At least one newborn is required"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		for (NewbornDTO nb : deliveryDTO.getNewborns()) {
+			if (nb.getFirstName() == null || nb.getFirstName().isBlank()) {
+				throw new OHAPIException(
+					new OHExceptionMessage("Newborn first name is required"),
+					HttpStatus.BAD_REQUEST
+				);
+			}
+			if (nb.getSecondName() == null || nb.getSecondName().isBlank()) {
+				throw new OHAPIException(
+					new OHExceptionMessage("Newborn last name is required"),
+					HttpStatus.BAD_REQUEST
+				);
+			}
+			if (nb.getBabySex() == null || nb.getBabySex().isBlank()) {
+				throw new OHAPIException(
+					new OHExceptionMessage("Newborn sex is required"),
+					HttpStatus.BAD_REQUEST
+				);
+			}
+			if (nb.getBirthDate() == null) {
+				throw new OHAPIException(
+					new OHExceptionMessage("Newborn birth date is required"),
+					HttpStatus.BAD_REQUEST
+				);
+			}
+			if (nb.getBirthWeight() == null) {
+				throw new OHAPIException(
+					new OHExceptionMessage("Newborn birth weight is required"),
+					HttpStatus.BAD_REQUEST
+				);
+			}
+		}
+		List<Typology> deliveryTypes = typologyManager.getTypologies(Family.DELIVERYTYPE);
+		return deliveryTypes.stream()
+			.filter(type -> deliveryDTO.getDeliveryTypeCode().equals(type.getCode()))
+			.findFirst()
+			.orElseThrow(() -> new OHAPIException(
+				new OHExceptionMessage("Invalid delivery type code: " + deliveryDTO.getDeliveryTypeCode()),
+				HttpStatus.BAD_REQUEST
+			));
 	}
 
 	private Pregnancy findPregnancyOrThrow(Integer id) throws OHServiceException {

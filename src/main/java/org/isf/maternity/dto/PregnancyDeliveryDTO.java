@@ -41,6 +41,12 @@ public class PregnancyDeliveryDTO {
 	@Schema(description = "Delivery date and time")
 	private LocalDateTime deliveryDate;
 
+	@Schema(description = "Labor onset date and time")
+	private LocalDateTime laborOnsetDateTime;
+
+	@Schema(description = "Rupture of membranes date and time")
+	private LocalDateTime ruptureMembranesDateTime;
+
 	@Schema(description = "Delivery typology code")
 	private String deliveryTypeCode;
 
@@ -73,6 +79,24 @@ public class PregnancyDeliveryDTO {
 
 	@Schema(description = "Father name")
 	private String fatherName;
+
+	@Schema(description = "Father age in years")
+	private Integer fatherAge;
+
+	@Schema(description = "Father birthplace")
+	private String fatherBirthplace;
+
+	@Schema(description = "Father profession")
+	private String fatherProfession;
+
+	@Schema(description = "Father address")
+	private String fatherAddress;
+
+	@Schema(description = "Whether the mother is alive")
+	private Boolean motherAlive;
+
+	@Schema(description = "Whether the father is alive")
+	private Boolean fatherAlive;
 
 	@Schema(description = "Feeding mode")
 	private String feedingMode;
@@ -231,5 +255,69 @@ public class PregnancyDeliveryDTO {
 
 	public void setNewborns(List<NewbornDTO> newborns) {
 		this.newborns = newborns;
+	}
+
+	public LocalDateTime getLaborOnsetDateTime() {
+		return laborOnsetDateTime;
+	}
+
+	public void setLaborOnsetDateTime(LocalDateTime laborOnsetDateTime) {
+		this.laborOnsetDateTime = laborOnsetDateTime;
+	}
+
+	public LocalDateTime getRuptureMembranesDateTime() {
+		return ruptureMembranesDateTime;
+	}
+
+	public void setRuptureMembranesDateTime(LocalDateTime ruptureMembranesDateTime) {
+		this.ruptureMembranesDateTime = ruptureMembranesDateTime;
+	}
+
+	public Integer getFatherAge() {
+		return fatherAge;
+	}
+
+	public void setFatherAge(Integer fatherAge) {
+		this.fatherAge = fatherAge;
+	}
+
+	public String getFatherBirthplace() {
+		return fatherBirthplace;
+	}
+
+	public void setFatherBirthplace(String fatherBirthplace) {
+		this.fatherBirthplace = fatherBirthplace;
+	}
+
+	public String getFatherProfession() {
+		return fatherProfession;
+	}
+
+	public void setFatherProfession(String fatherProfession) {
+		this.fatherProfession = fatherProfession;
+	}
+
+	public String getFatherAddress() {
+		return fatherAddress;
+	}
+
+	public void setFatherAddress(String fatherAddress) {
+		this.fatherAddress = fatherAddress;
+	}
+
+	public Boolean getMotherAlive() {
+		return motherAlive;
+	}
+
+	public void setMotherAlive(Boolean motherAlive) {
+		this.motherAlive = motherAlive;
+	}
+
+	public Boolean getFatherAlive() {
+		return fatherAlive;
+	}
+
+	public void setFatherAlive(Boolean fatherAlive) {
+		this.fatherAlive = fatherAlive;
 	}
 }
