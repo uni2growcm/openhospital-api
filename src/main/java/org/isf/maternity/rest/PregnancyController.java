@@ -25,17 +25,30 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.isf.maternity.dto.PregnancyDTO;
+import org.isf.maternity.dto.PregnancyDeliveryDTO;
 import org.isf.maternity.dto.PregnancyStatsDTO;
+import org.isf.maternity.dto.PregnancyVisitDTO;
+import org.isf.maternity.manager.NewBornBrowserManager;
 import org.isf.maternity.manager.PregnancyBrowserManager;
+import org.isf.maternity.manager.PregnancyDeliveryBrowserManager;
+import org.isf.maternity.manager.PregnancyVisitBrowserManager;
+import org.isf.maternity.mapper.PregnancyDeliveryMapper;
 import org.isf.maternity.mapper.PregnancyMapper;
+import org.isf.maternity.mapper.PregnancyVisitMapper;
+import org.isf.maternity.model.Newborn;
 import org.isf.maternity.model.Pregnancy;
+import org.isf.maternity.model.PregnancyDelivery;
 import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
+import org.isf.maternity.model.PregnancyVisit;
 import org.isf.maternity.model.RiskLevel;
 import org.isf.maternity.service.PregnancyIoOperationRepository;
+import org.isf.maternity.service.PregnancyVisitIoOperationRepository;
 import org.isf.patient.manager.PatientBrowserManager;
 import org.isf.patient.model.Patient;
 import org.isf.shared.exceptions.OHAPIException;
+import org.isf.typology.manager.TypologyBrowserManager;
+import org.isf.typology.model.Typology;
 import org.isf.utils.exception.OHServiceException;
 import org.isf.utils.exception.model.OHExceptionMessage;
 import org.slf4j.Logger;
@@ -44,6 +57,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -73,20 +87,48 @@ public class PregnancyController {
 
 	private final PregnancyIoOperationRepository pregnancyRepository;
 
+	private final PregnancyVisitBrowserManager visitManager;
+
+	private final PregnancyVisitIoOperationRepository visitRepository;
+
+	private final PregnancyDeliveryBrowserManager deliveryManager;
+
+	private final NewBornBrowserManager newbornManager;
+
+	private final TypologyBrowserManager typologyManager;
+
 	private final PatientBrowserManager patientManager;
 
 	private final PregnancyMapper pregnancyMapper;
 
+	private final PregnancyVisitMapper visitMapper;
+
+	private final PregnancyDeliveryMapper deliveryMapper;
+
 	public PregnancyController(
 		PregnancyBrowserManager pregnancyManager,
 		PregnancyIoOperationRepository pregnancyRepository,
+		PregnancyVisitBrowserManager visitManager,
+		PregnancyVisitIoOperationRepository visitRepository,
+		PregnancyDeliveryBrowserManager deliveryManager,
+		NewBornBrowserManager newbornManager,
+		TypologyBrowserManager typologyManager,
 		PatientBrowserManager patientManager,
-		PregnancyMapper pregnancyMapper
+		PregnancyMapper pregnancyMapper,
+		PregnancyVisitMapper visitMapper,
+		PregnancyDeliveryMapper deliveryMapper
 	) {
 		this.pregnancyManager = pregnancyManager;
 		this.pregnancyRepository = pregnancyRepository;
+		this.visitManager = visitManager;
+		this.visitRepository = visitRepository;
+		this.deliveryManager = deliveryManager;
+		this.newbornManager = newbornManager;
+		this.typologyManager = typologyManager;
 		this.patientManager = patientManager;
 		this.pregnancyMapper = pregnancyMapper;
+		this.visitMapper = visitMapper;
+		this.deliveryMapper = deliveryMapper;
 	}
 
 	@GetMapping
@@ -175,9 +217,15 @@ public class PregnancyController {
 	@GetMapping("/{id}")
 	public PregnancyDTO getPregnancy(@PathVariable("id") Integer id) throws OHServiceException {
 		LOGGER.info("Get pregnancy by id: {}", id);
-		Pregnancy pregnancy = pregnancyRepository.findById(id)
-			.orElseThrow(() -> new OHAPIException(new OHExceptionMessage("Pregnancy not found."), HttpStatus.NOT_FOUND));
-		return pregnancyMapper.map2DTO(pregnancy);
+		Pregnancy pregnancy = findPregnancyOrThrow(id);
+		List<Integer> ids = List.of(id);
+		Map<Integer, LocalDate> nextVisitDates = pregnancyManager.getNextVisitDatesByPregnancyIds(ids);
+		Map<Integer, LocalDateTime> deliveryDates = pregnancyManager.getDeliveryDatesByPregnancyIds(ids);
+		return pregnancyMapper.map2DTO(
+			pregnancy,
+			nextVisitDates.get(id),
+			resolveOutcomeDate(pregnancy, deliveryDates)
+		);
 	}
 
 	@GetMapping("/patient/{patientCode}/active")
@@ -205,12 +253,141 @@ public class PregnancyController {
 	) throws OHServiceException {
 		LOGGER.info("Update pregnancy id: {}", id);
 		validateLmpNotInFuture(pregnancyDTO);
-		Pregnancy existing = pregnancyRepository.findById(id)
-			.orElseThrow(() -> new OHAPIException(new OHExceptionMessage("Pregnancy not found."), HttpStatus.NOT_FOUND));
+		Pregnancy existing = findPregnancyOrThrow(id);
 		Patient patient = resolveFemalePatient(pregnancyDTO.getPatientCode());
 		pregnancyMapper.applyDtoToModel(pregnancyDTO, existing, patient);
 		Pregnancy updated = pregnancyManager.updatePregnancy(existing);
 		return pregnancyMapper.map2DTO(updated);
+	}
+
+	@GetMapping("/{id}/visits")
+	public List<PregnancyVisitDTO> getPregnancyVisits(@PathVariable Integer id) throws OHServiceException {
+		LOGGER.info("Get visits for pregnancy id: {}", id);
+		findPregnancyOrThrow(id);
+		List<PregnancyVisit> visits = visitManager.getVisitsByPregnancy(id);
+		PregnancyDelivery delivery = deliveryManager.getDeliveryByPregnancy(id);
+		LocalDateTime deliveryDate = delivery != null ? delivery.getDeliveryDate() : null;
+		return visits.stream()
+			.map(visit -> visitMapper.map2DTO(visit, deliveryDate))
+			.toList();
+	}
+
+	@GetMapping("/{id}/visits/{visitId}")
+	public PregnancyVisitDTO getPregnancyVisitById(
+		@PathVariable Integer id,
+		@PathVariable Integer visitId
+	) throws OHServiceException {
+		LOGGER.info("Get visit {} for pregnancy id: {}", visitId, id);
+		findPregnancyOrThrow(id);
+		PregnancyVisit visit = findVisitForPregnancyOrThrow(id, visitId);
+		PregnancyDelivery delivery = deliveryManager.getDeliveryByPregnancy(id);
+		LocalDateTime deliveryDate = delivery != null ? delivery.getDeliveryDate() : null;
+		return visitMapper.map2DTO(visit, deliveryDate);
+	}
+
+	@PostMapping("/{id}/visits")
+	@ResponseStatus(HttpStatus.CREATED)
+	public PregnancyVisitDTO createPregnancyVisit(
+		@PathVariable Integer id,
+		@RequestBody PregnancyVisitDTO visitDTO
+	) throws OHServiceException {
+		LOGGER.info("Create visit for pregnancy id: {}", id);
+		Pregnancy pregnancy = findPregnancyOrThrow(id);
+		Typology visitType = validateAndResolveVisitInput(pregnancy, visitDTO);
+		PregnancyVisit visit = new PregnancyVisit();
+		visitMapper.applyDtoToEntity(visitDTO, visit, pregnancy, visitType);
+		PregnancyVisit saved = visitManager.newVisit(visit);
+		PregnancyDelivery delivery = deliveryManager.getDeliveryByPregnancy(id);
+		LocalDateTime deliveryDate = delivery != null ? delivery.getDeliveryDate() : null;
+		return visitMapper.map2DTO(saved, deliveryDate);
+	}
+
+	@PutMapping("/{id}/visits/{visitId}")
+	public PregnancyVisitDTO updatePregnancyVisit(
+		@PathVariable Integer id,
+		@PathVariable Integer visitId,
+		@RequestBody PregnancyVisitDTO visitDTO
+	) throws OHServiceException {
+		LOGGER.info("Update visit {} for pregnancy id: {}", visitId, id);
+		Pregnancy pregnancy = findPregnancyOrThrow(id);
+		PregnancyVisit existing = findVisitForPregnancyOrThrow(id, visitId);
+		Typology visitType = validateAndResolveVisitInput(pregnancy, visitDTO);
+		visitMapper.applyDtoToEntity(visitDTO, existing, pregnancy, visitType);
+		PregnancyVisit updated = visitManager.updateVisit(existing);
+		PregnancyDelivery delivery = deliveryManager.getDeliveryByPregnancy(id);
+		LocalDateTime deliveryDate = delivery != null ? delivery.getDeliveryDate() : null;
+		return visitMapper.map2DTO(updated, deliveryDate);
+	}
+
+	@GetMapping("/{id}/delivery")
+	public ResponseEntity<PregnancyDeliveryDTO> getPregnancyDelivery(@PathVariable Integer id) throws OHServiceException {
+		LOGGER.info("Get delivery for pregnancy id: {}", id);
+		findPregnancyOrThrow(id);
+		PregnancyDelivery delivery = deliveryManager.getDeliveryByPregnancy(id);
+		if (delivery == null) {
+			return ResponseEntity.noContent().build();
+		}
+		List<Newborn> newborns = newbornManager.getNewbornsByDelivery(delivery.getId());
+		return ResponseEntity.ok(deliveryMapper.map2DTO(delivery, newborns));
+	}
+
+	private Pregnancy findPregnancyOrThrow(Integer id) throws OHServiceException {
+		return pregnancyRepository.findById(id)
+			.orElseThrow(() -> new OHAPIException(
+				new OHExceptionMessage("Pregnancy not found with id: " + id),
+				HttpStatus.NOT_FOUND
+			));
+	}
+
+	private PregnancyVisit findVisitForPregnancyOrThrow(Integer pregnancyId, Integer visitId) throws OHServiceException {
+		PregnancyVisit visit = visitRepository.findById(visitId)
+			.orElseThrow(() -> new OHAPIException(
+				new OHExceptionMessage("Pregnancy visit not found with id: " + visitId),
+				HttpStatus.NOT_FOUND
+			));
+		if (visit.getPregnancy() == null || !Objects.equals(visit.getPregnancy().getId(), pregnancyId)) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Visit " + visitId + " does not belong to pregnancy " + pregnancyId),
+				HttpStatus.NOT_FOUND
+			);
+		}
+		return visit;
+	}
+
+	private Typology validateAndResolveVisitInput(Pregnancy pregnancy, PregnancyVisitDTO visitDTO) throws OHServiceException {
+		if (visitDTO == null || visitDTO.getVisitDate() == null) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Visit date is required"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		if (visitDTO.getVisitDate().isAfter(LocalDateTime.now())) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Visit date cannot be in the future"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		if (pregnancy.getDate() != null
+			&& visitDTO.getVisitDate().toLocalDate().isBefore(pregnancy.getDate().toLocalDate())) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Visit date cannot be before pregnancy registration date"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		if (visitDTO.getVisitTypeCode() == null || visitDTO.getVisitTypeCode().isBlank()) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Visit typology is required"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		Typology visitType = typologyManager.getTypologyByCode(visitDTO.getVisitTypeCode().trim());
+		if (visitType == null) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Visit typology not found: " + visitDTO.getVisitTypeCode()),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		return visitType;
 	}
 
 	private LocalDateTime resolveOutcomeDate(Pregnancy pregnancy, Map<Integer, LocalDateTime> deliveryDates) {

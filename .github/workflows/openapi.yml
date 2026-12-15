@@ -53,7 +53,9 @@ jobs:
               git checkout -B "${GITHUB_BASE_REF}" "origin/${GITHUB_BASE_REF}" || git checkout develop
             fi
           else
-            git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}" || git checkout develop
+            git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}" \
+              || git checkout -B "feature/OH2-364-maternity-settings" "origin/feature/OH2-364-maternity-settings" \
+              || git checkout develop
           fi
           popd
 

@@ -935,6 +935,65 @@ paths:
                 $ref: "#/components/schemas/PregnancyDTO"
       security:
       - bearerAuth: []
+  /pregnancies/{id}/visits/{visitId}:
+    get:
+      tags:
+      - Pregnancies
+      operationId: getPregnancyVisitById
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: visitId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PregnancyVisitDTO"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Pregnancies
+      operationId: updatePregnancyVisit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: visitId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PregnancyVisitDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PregnancyVisitDTO"
+      security:
+      - bearerAuth: []
   /patientvaccines/{code}:
     put:
       tags:
@@ -1701,6 +1760,132 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HospitalDTO"
+      security:
+      - bearerAuth: []
+  /familyplannings/{id}:
+    get:
+      tags:
+      - Family Planning
+      operationId: getFamilyPlanning
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPlanningDTO"
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Family Planning
+      operationId: updateFamilyPlanning
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyPlanningRequestDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPlanningDTO"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Family Planning
+      operationId: deleteFamilyPlanning
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: boolean
+      security:
+      - bearerAuth: []
+  /familyplannings/{id}/visits/{visitId}:
+    put:
+      tags:
+      - Family Planning
+      operationId: updateFamilyPlanningVisit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: visitId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyPlanningVisitRequestDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPlanningVisitDTO"
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Family Planning
+      operationId: deleteVisit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: visitId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: boolean
       security:
       - bearerAuth: []
   /examtypes/{code}:
@@ -3254,6 +3439,55 @@ paths:
                 $ref: "#/components/schemas/PregnancyDTO"
       security:
       - bearerAuth: []
+  /pregnancies/{id}/visits:
+    get:
+      tags:
+      - Pregnancies
+      operationId: getPregnancyVisits
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PregnancyVisitDTO"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Pregnancies
+      operationId: createPregnancyVisit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PregnancyVisitDTO"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PregnancyVisitDTO"
+      security:
+      - bearerAuth: []
   /patientvaccines:
     post:
       tags:
@@ -3661,6 +3895,184 @@ paths:
             application/json:
               schema:
                 type: boolean
+      security:
+      - bearerAuth: []
+  /familyplannings:
+    get:
+      tags:
+      - Family Planning
+      operationId: search
+      parameters:
+      - name: patient
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: methodCode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - STOPPED
+          - CHANGED
+          - LOST_TO_FOLLOWUP
+      - name: registrationFrom
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: registrationTo
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: visitFrom
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: visitTo
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: visitTypeCode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPlanningSearchResponseDTO"
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Family Planning
+      operationId: createFamilyPlanning
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyPlanningRequestDTO"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPlanningDTO"
+      security:
+      - bearerAuth: []
+  /familyplannings/{id}/visits:
+    post:
+      tags:
+      - Family Planning
+      operationId: createVisit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyPlanningVisitRequestDTO"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPlanningVisitDTO"
+      security:
+      - bearerAuth: []
+  /familyplannings/{id}/stop:
+    post:
+      tags:
+      - Family Planning
+      operationId: stopFamilyPlanning
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyPlanningStatusChangeDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPlanningDTO"
+      security:
+      - bearerAuth: []
+  /familyplannings/{id}/change-method:
+    post:
+      tags:
+      - Family Planning
+      operationId: changeMethod
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyPlanningMethodChangeDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyPlanningDTO"
       security:
       - bearerAuth: []
   /examtypes:
@@ -5042,13 +5454,13 @@ paths:
                 type: boolean
       security:
       - bearerAuth: []
-  /pregnancies/patient/{patientCode}/active:
+  /pregnancies/{id}/delivery:
     get:
       tags:
       - Pregnancies
-      operationId: hasActivePregnancy
+      operationId: getPregnancyDelivery
       parameters:
-      - name: patientCode
+      - name: id
         in: path
         required: true
         schema:
@@ -5060,7 +5472,7 @@ paths:
           content:
             application/json:
               schema:
-                type: boolean
+                $ref: "#/components/schemas/PregnancyDeliveryDTO"
       security:
       - bearerAuth: []
   /pregnancies/stats:
@@ -5132,6 +5544,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PregnancyStatsDTO"
+      security:
+      - bearerAuth: []
+  /pregnancies/patient/{patientCode}/active:
+    get:
+      tags:
+      - Pregnancies
+      operationId: hasActivePregnancy
+      parameters:
+      - name: patientCode
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: boolean
       security:
       - bearerAuth: []
   /plugins:
@@ -7889,481 +8322,8 @@ paths:
                 format: byte
       security:
       - bearerAuth: []
-  /familyplannings:
-    get:
-      tags:
-      - Family Planning
-      operationId: search
-      parameters:
-      - name: patient
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: methodCode
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: status
-        in: query
-        required: false
-        schema:
-          type: string
-          enum:
-          - ACTIVE
-          - STOPPED
-          - CHANGED
-          - LOST_TO_FOLLOWUP
-      - name: registrationFrom
-        in: query
-        required: false
-        schema:
-          type: string
-          format: date
-      - name: registrationTo
-        in: query
-        required: false
-        schema:
-          type: string
-          format: date
-      - name: visitFrom
-        in: query
-        required: false
-        schema:
-          type: string
-          format: date
-      - name: visitTo
-        in: query
-        required: false
-        schema:
-          type: string
-          format: date
-      - name: visitTypeCode
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: page
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 0
-      - name: size
-        in: query
-        required: false
-        schema:
-          type: integer
-          format: int32
-          default: 100
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FamilyPlanningSearchResponseDTO"
-      security:
-      - bearerAuth: []
-    post:
-      tags:
-      - Family Planning
-      operationId: createFamilyPlanning
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FamilyPlanningRequestDTO"
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FamilyPlanningDTO"
-      security:
-      - bearerAuth: []
-  /familyplannings/{id}:
-    get:
-      tags:
-      - Family Planning
-      operationId: getFamilyPlanning
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FamilyPlanningDTO"
-      security:
-      - bearerAuth: []
-    put:
-      tags:
-      - Family Planning
-      operationId: updateFamilyPlanning
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FamilyPlanningRequestDTO"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FamilyPlanningDTO"
-      security:
-      - bearerAuth: []
-    delete:
-      tags:
-      - Family Planning
-      operationId: deleteFamilyPlanning
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: boolean
-      security:
-      - bearerAuth: []
-  /familyplannings/{id}/stop:
-    post:
-      tags:
-      - Family Planning
-      operationId: stopFamilyPlanning
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FamilyPlanningStatusChangeDTO"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FamilyPlanningDTO"
-      security:
-      - bearerAuth: []
-  /familyplannings/{id}/change-method:
-    post:
-      tags:
-      - Family Planning
-      operationId: changeMethod
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FamilyPlanningMethodChangeDTO"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FamilyPlanningDTO"
-      security:
-      - bearerAuth: []
-  /familyplannings/{id}/visits:
-    post:
-      tags:
-      - Family Planning
-      operationId: createVisit
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FamilyPlanningVisitRequestDTO"
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FamilyPlanningVisitDTO"
-      security:
-      - bearerAuth: []
-  /familyplannings/{id}/visits/{visitId}:
-    put:
-      tags:
-      - Family Planning
-      operationId: updateFamilyPlanningVisit
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      - name: visitId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FamilyPlanningVisitRequestDTO"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FamilyPlanningVisitDTO"
-      security:
-      - bearerAuth: []
-    delete:
-      tags:
-      - Family Planning
-      operationId: deleteVisit
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      - name: visitId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int32
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: boolean
-      security:
-      - bearerAuth: []
 components:
   schemas:
-    FamilyPlanningDTO:
-      type: object
-      description: Family planning record
-      properties:
-        id:
-          type: integer
-          format: int32
-        patient:
-          $ref: "#/components/schemas/PatientDTO"
-        status:
-          type: string
-          enum:
-          - ACTIVE
-          - STOPPED
-          - CHANGED
-          - LOST_TO_FOLLOWUP
-        currentMethod:
-          $ref: "#/components/schemas/TypologyDTO"
-        registrationDate:
-          type: string
-          format: date-time
-        nextAppointmentDate:
-          type: string
-          format: date
-        notes:
-          type: string
-        methodHistory:
-          type: array
-          items:
-            $ref: "#/components/schemas/FamilyPlanningMethodHistoryDTO"
-        visits:
-          type: array
-          items:
-            $ref: "#/components/schemas/FamilyPlanningVisitDTO"
-        visitsCount:
-          type: integer
-          format: int64
-        lock:
-          type: integer
-          format: int32
-    FamilyPlanningRequestDTO:
-      type: object
-      description: Family planning record input
-      properties:
-        patientCode:
-          type: integer
-          format: int32
-        methodCode:
-          type: string
-        status:
-          type: string
-          enum:
-          - ACTIVE
-          - STOPPED
-          - CHANGED
-          - LOST_TO_FOLLOWUP
-        registrationDate:
-          type: string
-          format: date-time
-        notes:
-          type: string
-        lock:
-          type: integer
-          format: int32
-      required:
-      - methodCode
-      - patientCode
-      - registrationDate
-    FamilyPlanningMethodHistoryDTO:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int32
-        method:
-          $ref: "#/components/schemas/TypologyDTO"
-        startDate:
-          type: string
-          format: date
-        endDate:
-          type: string
-          format: date
-        stopReason:
-          type: string
-        lock:
-          type: integer
-          format: int32
-    FamilyPlanningVisitDTO:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int32
-        visitDate:
-          type: string
-          format: date-time
-        visitType:
-          $ref: "#/components/schemas/TypologyDTO"
-        nextAppointmentDate:
-          type: string
-          format: date
-        notes:
-          type: string
-        lock:
-          type: integer
-          format: int32
-    FamilyPlanningVisitRequestDTO:
-      type: object
-      properties:
-        visitDate:
-          type: string
-          format: date-time
-        visitTypeCode:
-          type: string
-        nextAppointmentDate:
-          type: string
-          format: date
-        notes:
-          type: string
-        lock:
-          type: integer
-          format: int32
-      required:
-      - visitDate
-      - visitTypeCode
-    FamilyPlanningStatusChangeDTO:
-      type: object
-      properties:
-        date:
-          type: string
-          format: date
-        reason:
-          type: string
-      required:
-      - date
-    FamilyPlanningMethodChangeDTO:
-      type: object
-      properties:
-        methodCode:
-          type: string
-        date:
-          type: string
-          format: date
-        reason:
-          type: string
-      required:
-      - date
-      - methodCode
-    FamilyPlanningSearchResponseDTO:
-      type: object
-      properties:
-        data:
-          type: array
-          items:
-            $ref: "#/components/schemas/FamilyPlanningDTO"
-        counts:
-          type: object
-          additionalProperties:
-            type: integer
-            format: int64
-        totalElements:
-          type: integer
-          format: int64
-        page:
-          type: integer
-          format: int32
-        size:
-          type: integer
-          format: int32
     WardDTO:
       type: object
       properties:
@@ -9581,6 +9541,117 @@ components:
           description: Delivery or termination outcome date
       required:
       - patientCode
+    PregnancyVisitDTO:
+      type: object
+      description: Class representing a pregnancy consultation visit (prenatal or
+        postnatal)
+      properties:
+        id:
+          type: integer
+          format: int32
+          description: Visit identifier
+          example: 101
+        pregnancyId:
+          type: integer
+          format: int32
+          description: Pregnancy identifier
+          example: 3021
+        visitDate:
+          type: string
+          format: date-time
+          description: Visit date and time
+        visitTypeCode:
+          type: string
+          description: Visit typology code
+          example: ANC4
+        visitTypeDescription:
+          type: string
+          description: Visit typology description
+          example: ANC 4
+        gestationalAge:
+          type: string
+          description: Gestational age at visit (weeks+days)
+          example: 32+1
+        maternalWeight:
+          type: number
+          format: double
+          description: Maternal weight in kg
+          example: 70.5
+        systolicBP:
+          type: integer
+          format: int32
+          description: Systolic blood pressure (mmHg)
+          example: 142
+        diastolicBP:
+          type: integer
+          format: int32
+          description: Diastolic blood pressure (mmHg)
+          example: 92
+        temperature:
+          type: number
+          format: double
+          description: Body temperature in Celsius
+          example: 36.8
+        fundalHeight:
+          type: number
+          format: double
+          description: Fundal height in cm
+          example: 31.0
+        abdominalCircumference:
+          type: number
+          format: double
+          description: Abdominal circumference in cm
+          example: 95.0
+        fetalHeartRate:
+          type: integer
+          format: int32
+          description: Fetal heart rate in bpm
+          example: 142
+        fetalPresentation:
+          type: string
+          description: Fetal presentation
+          example: Cephalic
+        cephalicEngagement:
+          type: string
+          description: Cephalic engagement
+        edemaPresence:
+          type: string
+          description: Edema presence
+          example: Mild
+        conjunctivaStatus:
+          type: string
+          description: Conjunctiva status
+        lowerLimbs:
+          type: string
+          description: Lower limbs examination
+        breasts:
+          type: string
+          description: Breasts examination
+        vaginalExam:
+          type: string
+          description: Vaginal examination
+        urineProtein:
+          type: string
+          description: Urine protein result
+          example: "+"
+        urineGlucose:
+          type: string
+          description: Urine glucose result
+          example: Neg
+        nextAppointmentDate:
+          type: string
+          format: date
+          description: Next scheduled appointment date
+        clinicalNotes:
+          type: string
+          description: Clinical notes and observations
+        postnatal:
+          type: boolean
+          description: Whether the visit occurred after delivery (postnatal)
+        lock:
+          type: integer
+          format: int32
+          description: Optimistic lock version
     PatientVaccineDTO:
       type: object
       properties:
@@ -10277,6 +10348,131 @@ components:
           format: int32
           description: Lock
           example: 0
+    FamilyPlanningRequestDTO:
+      type: object
+      description: Family planning record input
+      properties:
+        patientCode:
+          type: integer
+          format: int32
+        methodCode:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - STOPPED
+          - CHANGED
+          - LOST_TO_FOLLOWUP
+        registrationDate:
+          type: string
+          format: date-time
+        notes:
+          type: string
+        lock:
+          type: integer
+          format: int32
+      required:
+      - methodCode
+      - patientCode
+      - registrationDate
+    FamilyPlanningDTO:
+      type: object
+      description: Family planning record
+      properties:
+        id:
+          type: integer
+          format: int32
+        patient:
+          $ref: "#/components/schemas/PatientDTO"
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - STOPPED
+          - CHANGED
+          - LOST_TO_FOLLOWUP
+        currentMethod:
+          $ref: "#/components/schemas/TypologyDTO"
+        registrationDate:
+          type: string
+          format: date-time
+        nextAppointmentDate:
+          type: string
+          format: date
+        notes:
+          type: string
+        methodHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyPlanningMethodHistoryDTO"
+        visits:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyPlanningVisitDTO"
+        visitsCount:
+          type: integer
+          format: int64
+        lock:
+          type: integer
+          format: int32
+    FamilyPlanningMethodHistoryDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        method:
+          $ref: "#/components/schemas/TypologyDTO"
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        stopReason:
+          type: string
+        lock:
+          type: integer
+          format: int32
+    FamilyPlanningVisitDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int32
+        visitDate:
+          type: string
+          format: date-time
+        visitType:
+          $ref: "#/components/schemas/TypologyDTO"
+        nextAppointmentDate:
+          type: string
+          format: date
+        notes:
+          type: string
+        lock:
+          type: integer
+          format: int32
+    FamilyPlanningVisitRequestDTO:
+      type: object
+      properties:
+        visitDate:
+          type: string
+          format: date-time
+        visitTypeCode:
+          type: string
+        nextAppointmentDate:
+          type: string
+          format: date
+        notes:
+          type: string
+        lock:
+          type: integer
+          format: int32
+      required:
+      - visitDate
+      - visitTypeCode
     ExamWithRowsDTO:
       type: object
       properties:
@@ -10862,6 +11058,29 @@ components:
       - quantity
       - units
       - ward
+    FamilyPlanningStatusChangeDTO:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        reason:
+          type: string
+      required:
+      - date
+    FamilyPlanningMethodChangeDTO:
+      type: object
+      properties:
+        methodCode:
+          type: string
+        date:
+          type: string
+          format: date
+        reason:
+          type: string
+      required:
+      - date
+      - methodCode
     ExamRowDTO:
       type: object
       properties:
@@ -10936,13 +11155,13 @@ components:
           format: int32
         sort:
           $ref: "#/components/schemas/SortObject"
-        numberOfElements:
-          type: integer
-          format: int32
         first:
           type: boolean
         last:
           type: boolean
+        numberOfElements:
+          type: integer
+          format: int32
         empty:
           type: boolean
     PageableObject:
@@ -11221,15 +11440,164 @@ components:
           format: int32
         sort:
           $ref: "#/components/schemas/SortObject"
-        numberOfElements:
-          type: integer
-          format: int32
         first:
           type: boolean
         last:
           type: boolean
+        numberOfElements:
+          type: integer
+          format: int32
         empty:
           type: boolean
+    NewbornDTO:
+      type: object
+      description: Class representing a newborn linked to a pregnancy delivery
+      properties:
+        id:
+          type: integer
+          format: int32
+          description: Newborn identifier
+          example: 12
+        babyPatientCode:
+          type: integer
+          format: int32
+          description: Baby patient code
+          example: 20901
+        babyName:
+          type: string
+          description: Baby full name
+        babySex:
+          type: string
+          description: Baby sex
+          example: F
+        birthDate:
+          type: string
+          format: date-time
+          description: Birth date and time
+        neonatalStatus:
+          type: string
+          description: Neonatal status
+          enum:
+          - ALIVE
+          - STILLBORN
+          - EARLY_NEONATAL_DEATH
+          - TRANSFERRED
+          - CRITICAL
+        birthOrder:
+          type: string
+          description: Birth order
+          example: 1
+        birthWeight:
+          type: number
+          format: double
+          description: Birth weight in grams
+          example: 3200
+        birthLength:
+          type: number
+          format: double
+          description: Birth length in cm
+          example: 50.0
+        headCircumference:
+          type: number
+          format: double
+          description: Head circumference in cm
+          example: 34.0
+        apgarScore1Min:
+          type: integer
+          format: int32
+          description: APGAR score at 1 minute
+          example: 9
+        apgarScore5Min:
+          type: integer
+          format: int32
+          description: APGAR score at 5 minutes
+          example: 10
+        resuscitationRequired:
+          type: boolean
+          description: Whether resuscitation was required
+        complication:
+          type: string
+          description: Complication notes
+    PregnancyDeliveryDTO:
+      type: object
+      description: Class representing a pregnancy delivery record
+      properties:
+        id:
+          type: integer
+          format: int32
+          description: Delivery identifier
+          example: 55
+        pregnancyId:
+          type: integer
+          format: int32
+          description: Pregnancy identifier
+          example: 3021
+        deliveryDate:
+          type: string
+          format: date-time
+          description: Delivery date and time
+        deliveryTypeCode:
+          type: string
+          description: Delivery typology code
+        deliveryTypeDescription:
+          type: string
+          description: Delivery typology description
+        deliveryMode:
+          type: string
+          description: Delivery mode
+          enum:
+          - SVD
+          - VACUUM
+          - FORCEPS
+          - C_SECTION_ELECTIVE
+          - C_SECTION_EMERGENCY
+        indication:
+          type: string
+          description: Indication for assisted/cesarean delivery
+        anesthesiaUsed:
+          type: string
+          description: Anesthesia used
+        perinealIntegrity:
+          type: string
+          description: Perineal integrity
+          enum:
+          - INTACT
+          - FIRST_DEGREE
+          - SECOND_DEGREE
+          - THIRD_DEGREE
+          - FOURTH_DEGREE
+          - EPISIOTOMY
+        placentaComplete:
+          type: boolean
+          description: Whether the placenta was complete
+        placentaWeight:
+          type: integer
+          format: int32
+          description: Placenta weight in grams
+        estimatedBloodLoss:
+          type: integer
+          format: int32
+          description: Estimated blood loss in ml
+        attendingClinicianId:
+          type: string
+          description: Attending clinician identifier
+        fatherName:
+          type: string
+          description: Father name
+        feedingMode:
+          type: string
+          description: Feeding mode
+        note:
+          type: string
+          description: Delivery clinical note
+        lochia:
+          type: string
+          description: Lochia status
+        newborns:
+          type: array
+          description: Newborns delivered
+          items:
+            $ref: "#/components/schemas/NewbornDTO"
     PregnancyStatsDTO:
       type: object
       properties:
@@ -11387,6 +11755,27 @@ components:
             $ref: "#/components/schemas/LabWithRowsDTO"
         pageInfo:
           $ref: "#/components/schemas/PageInfoDTO"
+    FamilyPlanningSearchResponseDTO:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/FamilyPlanningDTO"
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+        totalElements:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
     PagePatientExaminationDTO:
       type: object
       properties:
