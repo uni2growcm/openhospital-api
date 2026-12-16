@@ -58,6 +58,7 @@ import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.PregnancyVisit;
 import org.isf.maternity.model.RiskLevel;
+import org.isf.maternity.service.PregnancyDeliveryService;
 import org.isf.maternity.service.PregnancyIoOperationRepository;
 import org.isf.maternity.service.PregnancyVisitIoOperationRepository;
 import org.isf.patient.manager.PatientBrowserManager;
@@ -124,6 +125,13 @@ class PregnancyControllerTest {
 		PregnancyMapper mapper = new PregnancyMapper();
 		PregnancyVisitMapper visitMapper = new PregnancyVisitMapper();
 		PregnancyDeliveryMapper deliveryMapper = new PregnancyDeliveryMapper();
+		PregnancyDeliveryService deliveryService = new PregnancyDeliveryService(
+			pregnancyManager,
+			deliveryManager,
+			newbornManager,
+			typologyManager,
+			deliveryMapper
+		);
 		PregnancyController controller = new PregnancyController(
 			pregnancyManager,
 			pregnancyRepository,
@@ -135,7 +143,8 @@ class PregnancyControllerTest {
 			patientManager,
 			mapper,
 			visitMapper,
-			deliveryMapper
+			deliveryMapper,
+			deliveryService
 		);
 		this.mockMvc = MockMvcBuilders.standaloneSetup(controller)
 			.setControllerAdvice(new OHResponseEntityExceptionHandler())
@@ -759,5 +768,73 @@ class PregnancyControllerTest {
 			.andExpect(jsonPath("$.deliveryMode").value("VACUUM"))
 			.andExpect(jsonPath("$.newborns[0].firstName").value("Claire"))
 			.andExpect(jsonPath("$.newborns[0].hivStatus").value("NEGATIVE"));
+	}
+
+	@Test
+	void testCreatePregnancyDeliveryRejectsInvalidNewbornSexAndWeightAndDates() throws Exception {
+		Patient mother = buildFemalePatient();
+		Pregnancy pregnancy = buildPregnancy(mother);
+		pregnancy.setLmp(LocalDateTime.of(2026, 3, 2, 0, 0));
+
+		when(pregnancyRepository.findById(3021)).thenReturn(Optional.of(pregnancy));
+		when(deliveryManager.getDeliveryByPregnancy(3021)).thenReturn(null);
+
+		// Invalid sex
+		PregnancyDeliveryDTO badSex = new PregnancyDeliveryDTO();
+		badSex.setDeliveryTypeCode("NORM");
+		badSex.setDeliveryDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		NewbornDTO nb = new NewbornDTO();
+		nb.setFirstName("Baby");
+		nb.setSecondName("Ngo");
+		nb.setBabySex("X");
+		nb.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		nb.setBirthWeight(3100.0);
+		badSex.setNewborns(List.of(nb));
+
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
+			.andExpect(status().isBadRequest());
+
+		// Non-positive weight
+		nb.setBabySex("F");
+		nb.setBirthWeight(0.0);
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
+			.andExpect(status().isBadRequest());
+
+		// Newborn birthDate before deliveryDate
+		nb.setBirthWeight(3100.0);
+		nb.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 0));
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
+			.andExpect(status().isBadRequest());
+
+		// Delivery date before LMP
+		nb.setBirthDate(LocalDateTime.of(2026, 2, 1, 7, 40));
+		badSex.setDeliveryDate(LocalDateTime.of(2026, 2, 1, 7, 40));
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
+			.andExpect(status().isBadRequest());
+
+		// Duplicate birthOrder
+		badSex.setDeliveryDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		nb.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		nb.setBirthOrder("1");
+		NewbornDTO nb2 = new NewbornDTO();
+		nb2.setFirstName("Baby2");
+		nb2.setSecondName("Ngo");
+		nb2.setBabySex("M");
+		nb2.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 45));
+		nb2.setBirthWeight(2900.0);
+		nb2.setBirthOrder("1");
+		badSex.setNewborns(List.of(nb, nb2));
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
+			.andExpect(status().isBadRequest());
 	}
 }
