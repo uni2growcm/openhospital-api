@@ -434,6 +434,13 @@ public class PregnancyController {
 				HttpStatus.BAD_REQUEST
 			);
 		}
+		if (Boolean.TRUE.equals(visitDTO.getPostnatal())
+			&& pregnancy.getStatus() != PregnancyStatus.COMPLETED) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Postnatal visits are only allowed for completed pregnancies"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
 		if (visitDTO.getVisitTypeCode() == null || visitDTO.getVisitTypeCode().isBlank()) {
 			throw new OHAPIException(
 				new OHExceptionMessage("Visit typology is required"),
