@@ -76,6 +76,7 @@ public class PregnancyDeliveryMapper extends GenericMapper<PregnancyDelivery, Pr
 		dto.setFatherAge(delivery.getFatherAge());
 		dto.setFatherBirthplace(delivery.getFatherBirthplace());
 		dto.setFatherProfession(delivery.getFatherProfession());
+		dto.setFatherPhone(delivery.getFatherPhone());
 		dto.setFatherAddress(delivery.getFatherAddress());
 		dto.setFeedingMode(delivery.getFeedingMode());
 		dto.setNote(delivery.getNote());
@@ -144,6 +145,7 @@ public class PregnancyDeliveryMapper extends GenericMapper<PregnancyDelivery, Pr
 		delivery.setFatherAge(dto.getFatherAge());
 		delivery.setFatherBirthplace(dto.getFatherBirthplace());
 		delivery.setFatherProfession(dto.getFatherProfession());
+		delivery.setFatherPhone(dto.getFatherPhone());
 		delivery.setFatherAddress(dto.getFatherAddress());
 		delivery.setFeedingMode(dto.getFeedingMode());
 		delivery.setNote(dto.getNote());

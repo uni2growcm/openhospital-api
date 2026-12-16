@@ -179,6 +179,15 @@ public class PregnancyDeliveryService {
 				HttpStatus.BAD_REQUEST
 			);
 		}
+		if (deliveryDTO.getFatherPhone() != null && !deliveryDTO.getFatherPhone().isBlank()) {
+			String phone = deliveryDTO.getFatherPhone().trim();
+			if (!phone.matches("^[0-9+\\s\\-().]+$") || phone.replaceAll("\\D", "").length() < 6) {
+				throw new OHAPIException(
+					new OHExceptionMessage("Invalid father phone number"),
+					HttpStatus.BAD_REQUEST
+				);
+			}
+		}
 
 		Set<Integer> seenBirthOrders = new HashSet<>();
 		for (NewbornDTO nb : deliveryDTO.getNewborns()) {

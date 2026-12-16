@@ -89,6 +89,9 @@ public class PregnancyDeliveryDTO {
 	@Schema(description = "Father profession")
 	private String fatherProfession;
 
+	@Schema(description = "Father phone number")
+	private String fatherPhone;
+
 	@Schema(description = "Father address")
 	private String fatherAddress;
 
@@ -287,6 +290,14 @@ public class PregnancyDeliveryDTO {
 
 	public void setFatherBirthplace(String fatherBirthplace) {
 		this.fatherBirthplace = fatherBirthplace;
+	}
+
+	public String getFatherPhone() {
+		return fatherPhone;
+	}
+
+	public void setFatherPhone(String fatherPhone) {
+		this.fatherPhone = fatherPhone;
 	}
 
 	public String getFatherProfession() {
