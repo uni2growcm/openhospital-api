@@ -11726,14 +11726,14 @@ components:
     PageableObject:
       type: object
       properties:
-        paged:
-          type: boolean
-        pageNumber:
+        pageSize:
           type: integer
           format: int32
         unpaged:
           type: boolean
-        pageSize:
+        paged:
+          type: boolean
+        pageNumber:
           type: integer
           format: int32
         offset:
@@ -11744,9 +11744,9 @@ components:
     SortObject:
       type: object
       properties:
-        sorted:
-          type: boolean
         unsorted:
+          type: boolean
+        sorted:
           type: boolean
         empty:
           type: boolean
@@ -12420,4 +12420,3 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-s
