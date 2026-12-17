@@ -107,7 +107,10 @@ class HIVInfantControllerTest {
 		Patient patient = new Patient();
 		patient.setCode(101);
 		patient.setBirthDate(LocalDate.now().minusMonths(6));
+		Patient mother = new Patient();
+		mother.setCode(202);
 		when(patientManager.getPatientById(101)).thenReturn(patient);
+		when(patientManager.getPatientById(202)).thenReturn(mother);
 		when(infantManager.getInfantsByPatientCode(101)).thenReturn(List.of());
 		when(infantManager.newInfant(any(HIVInfant.class))).thenAnswer(invocation -> {
 			HIVInfant infant = invocation.getArgument(0);
@@ -120,7 +123,9 @@ class HIVInfantControllerTest {
 		String request = """
 			{
 			  "patientCode": 101,
+			  "motherCode": 202,
 			  "registrationDate": "%s",
+			  "status": "ACTIVE",
 			  "followUpStartDate": "%s",
 			  "firstVisit": {
 			    "visitDate": "%s",
