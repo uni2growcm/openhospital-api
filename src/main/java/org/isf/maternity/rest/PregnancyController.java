@@ -42,6 +42,7 @@ import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.PregnancyVisit;
 import org.isf.maternity.model.RiskLevel;
+import org.isf.maternity.service.PregnancyDeliveryService;
 import org.isf.maternity.service.PregnancyIoOperationRepository;
 import org.isf.maternity.service.PregnancyVisitIoOperationRepository;
 import org.isf.patient.manager.PatientBrowserManager;
@@ -58,6 +59,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -105,6 +107,8 @@ public class PregnancyController {
 
 	private final PregnancyDeliveryMapper deliveryMapper;
 
+	private final PregnancyDeliveryService deliveryService;
+
 	public PregnancyController(
 		PregnancyBrowserManager pregnancyManager,
 		PregnancyIoOperationRepository pregnancyRepository,
@@ -116,7 +120,8 @@ public class PregnancyController {
 		PatientBrowserManager patientManager,
 		PregnancyMapper pregnancyMapper,
 		PregnancyVisitMapper visitMapper,
-		PregnancyDeliveryMapper deliveryMapper
+		PregnancyDeliveryMapper deliveryMapper,
+		PregnancyDeliveryService deliveryService
 	) {
 		this.pregnancyManager = pregnancyManager;
 		this.pregnancyRepository = pregnancyRepository;
@@ -129,6 +134,7 @@ public class PregnancyController {
 		this.pregnancyMapper = pregnancyMapper;
 		this.visitMapper = visitMapper;
 		this.deliveryMapper = deliveryMapper;
+		this.deliveryService = deliveryService;
 	}
 
 	@GetMapping
@@ -260,6 +266,27 @@ public class PregnancyController {
 		return pregnancyMapper.map2DTO(updated);
 	}
 
+	@DeleteMapping("/{id}")
+	public ResponseEntity<Boolean> deletePregnancy(@PathVariable("id") Integer id) throws OHServiceException {
+		LOGGER.info("Delete pregnancy id: {}", id);
+		Pregnancy existing = findPregnancyOrThrow(id);
+		if (deliveryManager.hasDelivery(id)) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Cannot delete a pregnancy that has a recorded delivery"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		List<PregnancyVisit> visits = visitManager.getVisitsByPregnancy(id);
+		if (visits != null && !visits.isEmpty()) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Cannot delete a pregnancy that has recorded visits"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		pregnancyManager.deletePregnancy(existing);
+		return ResponseEntity.ok(true);
+	}
+
 	@GetMapping("/{id}/visits")
 	public List<PregnancyVisitDTO> getPregnancyVisits(@PathVariable Integer id) throws OHServiceException {
 		LOGGER.info("Get visits for pregnancy id: {}", id);
@@ -319,6 +346,18 @@ public class PregnancyController {
 		return visitMapper.map2DTO(updated, deliveryDate);
 	}
 
+	@DeleteMapping("/{id}/visits/{visitId}")
+	public ResponseEntity<Boolean> deletePregnancyVisit(
+		@PathVariable Integer id,
+		@PathVariable Integer visitId
+	) throws OHServiceException {
+		LOGGER.info("Delete visit {} for pregnancy id: {}", visitId, id);
+		findPregnancyOrThrow(id);
+		PregnancyVisit existing = findVisitForPregnancyOrThrow(id, visitId);
+		visitManager.deleteVisit(existing);
+		return ResponseEntity.ok(true);
+	}
+
 	@GetMapping("/{id}/delivery")
 	public ResponseEntity<PregnancyDeliveryDTO> getPregnancyDelivery(@PathVariable Integer id) throws OHServiceException {
 		LOGGER.info("Get delivery for pregnancy id: {}", id);
@@ -329,6 +368,27 @@ public class PregnancyController {
 		}
 		List<Newborn> newborns = newbornManager.getNewbornsByDelivery(delivery.getId());
 		return ResponseEntity.ok(deliveryMapper.map2DTO(delivery, newborns));
+	}
+
+	@PostMapping("/{id}/delivery")
+	@ResponseStatus(HttpStatus.CREATED)
+	public PregnancyDeliveryDTO createPregnancyDelivery(
+		@PathVariable Integer id,
+		@RequestBody PregnancyDeliveryDTO deliveryDTO
+	) throws OHServiceException {
+		LOGGER.info("Create delivery for pregnancy id: {}", id);
+		Pregnancy pregnancy = findPregnancyOrThrow(id);
+		return deliveryService.createDelivery(pregnancy, deliveryDTO);
+	}
+
+	@PutMapping("/{id}/delivery")
+	public PregnancyDeliveryDTO updatePregnancyDelivery(
+		@PathVariable Integer id,
+		@RequestBody PregnancyDeliveryDTO deliveryDTO
+	) throws OHServiceException {
+		LOGGER.info("Update delivery for pregnancy id: {}", id);
+		Pregnancy pregnancy = findPregnancyOrThrow(id);
+		return deliveryService.updateDelivery(pregnancy, deliveryDTO);
 	}
 
 	private Pregnancy findPregnancyOrThrow(Integer id) throws OHServiceException {
@@ -371,6 +431,13 @@ public class PregnancyController {
 			&& visitDTO.getVisitDate().toLocalDate().isBefore(pregnancy.getDate().toLocalDate())) {
 			throw new OHAPIException(
 				new OHExceptionMessage("Visit date cannot be before pregnancy registration date"),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+		if (Boolean.TRUE.equals(visitDTO.getPostnatal())
+			&& pregnancy.getStatus() != PregnancyStatus.COMPLETED) {
+			throw new OHAPIException(
+				new OHExceptionMessage("Postnatal visits are only allowed for completed pregnancies"),
 				HttpStatus.BAD_REQUEST
 			);
 		}
