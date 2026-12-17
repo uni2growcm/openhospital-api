@@ -202,8 +202,9 @@ public class HIVInfantController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	@Transactional(rollbackFor = Exception.class)
-	public HIVInfantDTO createInfant(@Valid @RequestBody HIVInfantRequestDTO request) throws OHServiceException {
+	public HIVInfantDTO createInfant(@Valid @RequestBody HIVInfantRequestDTO request) throws OHAPIException, OHServiceException {
 		Patient patient = requireEligiblePatient(request.getPatientCode());
+		validateInfantRequest(request, patient);
 		if (!infantManager.getInfantsByPatientCode(patient.getCode()).isEmpty()) {
 			throw apiError("This patient is already enrolled in HIV infant follow-up.", HttpStatus.CONFLICT);
 		}
@@ -225,6 +226,7 @@ public class HIVInfantController {
 	) throws OHAPIException, OHServiceException {
 		HIVInfant infant = requireInfant(id);
 		Patient patient = requireEligiblePatient(request.getPatientCode());
+		validateInfantRequest(request, patient);
 		if (!patient.getCode().equals(infant.getPatient().getCode())
 			&& !infantManager.getInfantsByPatientCode(patient.getCode()).isEmpty()) {
 			throw apiError("This patient is already enrolled in HIV infant follow-up.", HttpStatus.CONFLICT);
@@ -268,7 +270,8 @@ public class HIVInfantController {
 	public HIVVisitDTO createVisit(
 		@PathVariable int id,
 		@Valid @RequestBody HIVVisitRequestDTO request
-	) throws OHServiceException {
+	) throws OHAPIException, OHServiceException {
+		validateVisitRequest(request);
 		return mapper.mapVisit(visitManager.newVisit(toVisit(requireInfant(id), request)));
 	}
 
@@ -279,6 +282,7 @@ public class HIVInfantController {
 		@PathVariable int visitId,
 		@Valid @RequestBody HIVVisitRequestDTO request
 	) throws OHServiceException {
+		validateVisitRequest(request);
 		HIVVisit visit = requireVisit(id, visitId);
 		applyVisitRequest(visit, request);
 		visit.setLock(request.getLock());
@@ -324,9 +328,12 @@ public class HIVInfantController {
 			throw apiError("Patient not found.", HttpStatus.NOT_FOUND);
 		}
 		Integer ageMonths = ageInMonths(patient.getBirthDate(), LocalDate.now());
+		if (patient.getBirthDate() != null && patient.getBirthDate().isAfter(LocalDate.now())) {
+			throw apiError("maternity.hiv.patient_birth_future_error", HttpStatus.BAD_REQUEST);
+		}
 		if (ageMonths == null || ageMonths > GeneralData.HIV_INFANT_MAX_AGE_MONTHS) {
 			throw apiError(
-				"Patient must be " + GeneralData.HIV_INFANT_MAX_AGE_MONTHS + " months old or younger.",
+				"maternity.hiv.patient_age_exceeded",
 				HttpStatus.BAD_REQUEST);
 		}
 		return patient;
@@ -343,6 +350,41 @@ public class HIVInfantController {
 		infant.setFollowUpStartDate(request.getFollowUpStartDate());
 		infant.setFollowUpEndDate(request.getFollowUpEndDate());
 		infant.setNotes(request.getNotes());
+	}
+
+	private void validateInfantRequest(HIVInfantRequestDTO request, Patient patient) throws OHAPIException, OHServiceException {
+		if (request.getMotherCode() == null) {
+			throw apiError("maternity.hiv.parent_required", HttpStatus.BAD_REQUEST);
+		}
+		if (request.getMotherCode().equals(patient.getCode())) {
+			throw apiError("maternity.hiv.parent_same_as_patient", HttpStatus.BAD_REQUEST);
+		}
+		if (request.getStatus() == null) {
+			throw apiError("maternity.hiv.status_required", HttpStatus.BAD_REQUEST);
+		}
+		if (request.getRegistrationDate() != null && request.getRegistrationDate().isAfter(LocalDateTime.now())) {
+			throw apiError("maternity.hiv.registration_future_error", HttpStatus.BAD_REQUEST);
+		}
+		if (request.getGestationalAge() != null && (request.getGestationalAge() < 0 || request.getGestationalAge() > 42)) {
+			throw apiError("maternity.hiv.gestational_age_error", HttpStatus.BAD_REQUEST);
+		}
+		if (request.getFollowUpStartDate() != null && request.getFollowUpEndDate() != null
+			&& request.getFollowUpEndDate().isBefore(request.getFollowUpStartDate())) {
+			throw apiError("maternity.hiv.follow_up_dates_error", HttpStatus.BAD_REQUEST);
+		}
+		if (request.getFirstVisit() != null) {
+			validateVisitRequest(request.getFirstVisit());
+		}
+	}
+
+	private void validateVisitRequest(HIVVisitRequestDTO request) throws OHAPIException {
+		if (request.getVisitDate() == null) {
+			throw apiError("maternity.hiv.visit_date_required", HttpStatus.BAD_REQUEST);
+		}
+		if (request.getNextAppointmentDate() != null
+			&& !request.getNextAppointmentDate().isAfter(request.getVisitDate().toLocalDate())) {
+			throw apiError("maternity.hiv.next_visit_after_visit_error", HttpStatus.BAD_REQUEST);
+		}
 	}
 
 	private Patient requirePatient(int code) throws OHServiceException {

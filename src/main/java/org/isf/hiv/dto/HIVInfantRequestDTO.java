@@ -31,13 +31,15 @@ import org.isf.hiv.model.HIVInfant.HIVInfantStatus;
 
 public class HIVInfantRequestDTO {
 
-	@NotNull
+	@NotNull(message = "maternity.hiv.patient_required")
 	private Integer patientCode;
+	@NotNull(message = "maternity.hiv.parent_required")
 	private Integer motherCode;
 	private LocalDateTime registrationDate;
 	private Double birthWeight;
 	private Integer gestationalAge;
 	private FeedingType feedingType;
+	@NotNull(message = "maternity.hiv.status_required")
 	private HIVInfantStatus status;
 	private LocalDate followUpStartDate;
 	private LocalDate followUpEndDate;

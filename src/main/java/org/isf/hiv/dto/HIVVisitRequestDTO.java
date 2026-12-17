@@ -28,7 +28,7 @@ import org.isf.hiv.model.HIVVisit.PCRResult;
 
 public class HIVVisitRequestDTO {
 
-	@NotNull
+	@NotNull(message = "maternity.hiv.visit_date_required")
 	private LocalDateTime visitDate;
 	private Double weight;
 	private Double height;
