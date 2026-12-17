@@ -24,7 +24,9 @@ package org.isf.maternity.rest;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -34,7 +36,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import org.isf.maternity.dto.NewbornDTO;
 import org.isf.maternity.dto.PregnancyDTO;
+import org.isf.maternity.dto.PregnancyDeliveryDTO;
 import org.isf.maternity.manager.NewBornBrowserManager;
 import org.isf.maternity.manager.PregnancyBrowserManager;
 import org.isf.maternity.manager.PregnancyDeliveryBrowserManager;
@@ -42,15 +46,19 @@ import org.isf.maternity.manager.PregnancyVisitBrowserManager;
 import org.isf.maternity.mapper.PregnancyDeliveryMapper;
 import org.isf.maternity.mapper.PregnancyMapper;
 import org.isf.maternity.mapper.PregnancyVisitMapper;
+import org.isf.maternity.model.CryTime;
 import org.isf.maternity.model.DeliveryMode;
+import org.isf.maternity.model.HivStatus;
 import org.isf.maternity.model.NeonatalStatus;
 import org.isf.maternity.model.Newborn;
+import org.isf.maternity.model.PerinealIntegrity;
 import org.isf.maternity.model.Pregnancy;
 import org.isf.maternity.model.PregnancyDelivery;
 import org.isf.maternity.model.PregnancyStats;
 import org.isf.maternity.model.PregnancyStatus;
 import org.isf.maternity.model.PregnancyVisit;
 import org.isf.maternity.model.RiskLevel;
+import org.isf.maternity.service.PregnancyDeliveryService;
 import org.isf.maternity.service.PregnancyIoOperationRepository;
 import org.isf.maternity.service.PregnancyVisitIoOperationRepository;
 import org.isf.patient.manager.PatientBrowserManager;
@@ -117,6 +125,13 @@ class PregnancyControllerTest {
 		PregnancyMapper mapper = new PregnancyMapper();
 		PregnancyVisitMapper visitMapper = new PregnancyVisitMapper();
 		PregnancyDeliveryMapper deliveryMapper = new PregnancyDeliveryMapper();
+		PregnancyDeliveryService deliveryService = new PregnancyDeliveryService(
+			pregnancyManager,
+			deliveryManager,
+			newbornManager,
+			typologyManager,
+			deliveryMapper
+		);
 		PregnancyController controller = new PregnancyController(
 			pregnancyManager,
 			pregnancyRepository,
@@ -128,7 +143,8 @@ class PregnancyControllerTest {
 			patientManager,
 			mapper,
 			visitMapper,
-			deliveryMapper
+			deliveryMapper,
+			deliveryService
 		);
 		this.mockMvc = MockMvcBuilders.standaloneSetup(controller)
 			.setControllerAdvice(new OHResponseEntityExceptionHandler())
@@ -575,6 +591,250 @@ class PregnancyControllerTest {
 		mockMvc.perform(post("/pregnancies")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(dto)))
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void testDeletePregnancySuccess() throws Exception {
+		Patient patient = buildFemalePatient();
+		Pregnancy existing = buildPregnancy(patient);
+		when(pregnancyRepository.findById(3021)).thenReturn(Optional.of(existing));
+		when(deliveryManager.hasDelivery(3021)).thenReturn(false);
+		when(visitManager.getVisitsByPregnancy(3021)).thenReturn(List.of());
+
+		mockMvc.perform(delete("/pregnancies/3021"))
+			.andExpect(status().isOk())
+			.andExpect(content().string("true"));
+
+		verify(pregnancyManager).deletePregnancy(existing);
+	}
+
+	@Test
+	void testDeletePregnancyVisitSuccess() throws Exception {
+		Patient patient = buildFemalePatient();
+		Pregnancy existing = buildPregnancy(patient);
+		PregnancyVisit visit = new PregnancyVisit();
+		visit.setId(101);
+		visit.setPregnancy(existing);
+
+		when(pregnancyRepository.findById(3021)).thenReturn(Optional.of(existing));
+		when(visitRepository.findById(101)).thenReturn(Optional.of(visit));
+
+		mockMvc.perform(delete("/pregnancies/3021/visits/101"))
+			.andExpect(status().isOk())
+			.andExpect(content().string("true"));
+
+		verify(visitManager).deleteVisit(visit);
+	}
+
+	@Test
+	void testCreatePregnancyDeliverySuccess() throws Exception {
+		Patient mother = buildFemalePatient();
+		Pregnancy pregnancy = buildPregnancy(mother);
+		Typology deliveryType = new Typology("NORM", "Normal delivery", Family.DELIVERYTYPE);
+
+		PregnancyDeliveryDTO request = new PregnancyDeliveryDTO();
+		request.setDeliveryTypeCode("NORM");
+		request.setDeliveryDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		request.setLaborOnsetDateTime(LocalDateTime.of(2026, 10, 17, 22, 0));
+		request.setRuptureMembranesDateTime(LocalDateTime.of(2026, 10, 18, 4, 30));
+		request.setDeliveryMode(DeliveryMode.SVD);
+		request.setPerinealIntegrity(PerinealIntegrity.FIRST_DEGREE);
+		request.setEstimatedBloodLoss(160);
+		request.setPlacentaComplete(true);
+		request.setPlacentaWeight(520);
+		request.setMotherAlive(true);
+		request.setFatherAlive(true);
+		request.setFatherName("Nyemb Jean-Pierre");
+		request.setFatherAge(24);
+		request.setFeedingMode("Exclusive breastfeeding");
+		request.setLochia("Normal");
+
+		NewbornDTO nbDto = new NewbornDTO();
+		nbDto.setFirstName("Baby");
+		nbDto.setSecondName("Ngo Nyemb");
+		nbDto.setBabySex("F");
+		nbDto.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		nbDto.setBirthWeight(3150.0);
+		nbDto.setBirthLength(49.0);
+		nbDto.setHeadCircumference(34.0);
+		nbDto.setBirthOrder("1");
+		nbDto.setApgarScore1Min(8);
+		nbDto.setApgarScore5Min(9);
+		nbDto.setCryTime(CryTime.IMMEDIATE);
+		nbDto.setNeonatalStatus(NeonatalStatus.ALIVE);
+		nbDto.setHivStatus(HivStatus.UNKNOWN);
+		nbDto.setResuscitationRequired(false);
+		request.setNewborns(List.of(nbDto));
+
+		when(pregnancyRepository.findById(3021)).thenReturn(Optional.of(pregnancy));
+		when(deliveryManager.getDeliveryByPregnancy(3021)).thenReturn(null);
+		when(typologyManager.getTypologies(Family.DELIVERYTYPE)).thenReturn(List.of(deliveryType));
+		when(deliveryManager.newDelivery(any(PregnancyDelivery.class))).thenAnswer(inv -> {
+			PregnancyDelivery d = inv.getArgument(0);
+			d.setId(55);
+			return d;
+		});
+		when(newbornManager.newNewborn(any(Newborn.class))).thenAnswer(inv -> {
+			Newborn nb = inv.getArgument(0);
+			nb.setId(12);
+			nb.getBabyPatient().setCode(20901);
+			return nb;
+		});
+
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.id").value(55))
+			.andExpect(jsonPath("$.deliveryMode").value("SVD"))
+			.andExpect(jsonPath("$.motherAlive").value(true))
+			.andExpect(jsonPath("$.newborns[0].id").value(12))
+			.andExpect(jsonPath("$.newborns[0].firstName").value("Baby"))
+			.andExpect(jsonPath("$.newborns[0].cryTime").value("IMMEDIATE"));
+
+		verify(pregnancyManager).closePregnancy(3021, PregnancyStatus.COMPLETED);
+	}
+
+	@Test
+	void testCreatePregnancyDeliveryRejectsEmptyNewborns() throws Exception {
+		Patient mother = buildFemalePatient();
+		Pregnancy pregnancy = buildPregnancy(mother);
+		PregnancyDeliveryDTO request = new PregnancyDeliveryDTO();
+		request.setDeliveryTypeCode("NORM");
+		request.setDeliveryDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		request.setNewborns(List.of());
+
+		when(pregnancyRepository.findById(3021)).thenReturn(Optional.of(pregnancy));
+		when(deliveryManager.getDeliveryByPregnancy(3021)).thenReturn(null);
+
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void testUpdatePregnancyDeliverySuccess() throws Exception {
+		Patient mother = buildFemalePatient();
+		Pregnancy pregnancy = buildPregnancy(mother);
+		Typology deliveryType = new Typology("NORM", "Normal delivery", Family.DELIVERYTYPE);
+
+		PregnancyDelivery existingDelivery = new PregnancyDelivery();
+		existingDelivery.setId(55);
+		existingDelivery.setPregnancy(pregnancy);
+		existingDelivery.setDeliveryType(deliveryType);
+		existingDelivery.setDeliveryDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+
+		Patient babyPatient = new Patient();
+		babyPatient.setCode(20901);
+		babyPatient.setFirstName("Baby");
+		babyPatient.setSecondName("Ngo Nyemb");
+		babyPatient.setSex('F');
+		Newborn existingNb = new Newborn();
+		existingNb.setId(12);
+		existingNb.setBabyPatient(babyPatient);
+		existingNb.setDelivery(existingDelivery);
+
+		PregnancyDeliveryDTO request = new PregnancyDeliveryDTO();
+		request.setDeliveryTypeCode("NORM");
+		request.setDeliveryDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		request.setDeliveryMode(DeliveryMode.VACUUM);
+		request.setMotherAlive(true);
+		request.setFatherAlive(true);
+
+		NewbornDTO nbDto = new NewbornDTO();
+		nbDto.setId(12);
+		nbDto.setFirstName("Claire");
+		nbDto.setSecondName("Ngo Nyemb");
+		nbDto.setBabySex("F");
+		nbDto.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		nbDto.setBirthWeight(3200.0);
+		nbDto.setNeonatalStatus(NeonatalStatus.ALIVE);
+		nbDto.setHivStatus(HivStatus.NEGATIVE);
+		request.setNewborns(List.of(nbDto));
+
+		when(pregnancyRepository.findById(3021)).thenReturn(Optional.of(pregnancy));
+		when(deliveryManager.getDeliveryByPregnancy(3021)).thenReturn(existingDelivery);
+		when(typologyManager.getTypologies(Family.DELIVERYTYPE)).thenReturn(List.of(deliveryType));
+		when(deliveryManager.updateDelivery(any(PregnancyDelivery.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(newbornManager.getNewbornsByDelivery(55)).thenReturn(List.of(existingNb));
+		when(newbornManager.updateNewborn(any(Newborn.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		mockMvc.perform(put("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(request)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.deliveryMode").value("VACUUM"))
+			.andExpect(jsonPath("$.newborns[0].firstName").value("Claire"))
+			.andExpect(jsonPath("$.newborns[0].hivStatus").value("NEGATIVE"));
+	}
+
+	@Test
+	void testCreatePregnancyDeliveryRejectsInvalidNewbornSexAndWeightAndDates() throws Exception {
+		Patient mother = buildFemalePatient();
+		Pregnancy pregnancy = buildPregnancy(mother);
+		pregnancy.setLmp(LocalDateTime.of(2026, 3, 2, 0, 0));
+
+		when(pregnancyRepository.findById(3021)).thenReturn(Optional.of(pregnancy));
+		when(deliveryManager.getDeliveryByPregnancy(3021)).thenReturn(null);
+
+		// Invalid sex
+		PregnancyDeliveryDTO badSex = new PregnancyDeliveryDTO();
+		badSex.setDeliveryTypeCode("NORM");
+		badSex.setDeliveryDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		NewbornDTO nb = new NewbornDTO();
+		nb.setFirstName("Baby");
+		nb.setSecondName("Ngo");
+		nb.setBabySex("X");
+		nb.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		nb.setBirthWeight(3100.0);
+		badSex.setNewborns(List.of(nb));
+
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
+			.andExpect(status().isBadRequest());
+
+		// Non-positive weight
+		nb.setBabySex("F");
+		nb.setBirthWeight(0.0);
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
+			.andExpect(status().isBadRequest());
+
+		// Newborn birthDate before deliveryDate
+		nb.setBirthWeight(3100.0);
+		nb.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 0));
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
+			.andExpect(status().isBadRequest());
+
+		// Delivery date before LMP
+		nb.setBirthDate(LocalDateTime.of(2026, 2, 1, 7, 40));
+		badSex.setDeliveryDate(LocalDateTime.of(2026, 2, 1, 7, 40));
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
+			.andExpect(status().isBadRequest());
+
+		// Duplicate birthOrder
+		badSex.setDeliveryDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		nb.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 40));
+		nb.setBirthOrder("1");
+		NewbornDTO nb2 = new NewbornDTO();
+		nb2.setFirstName("Baby2");
+		nb2.setSecondName("Ngo");
+		nb2.setBabySex("M");
+		nb2.setBirthDate(LocalDateTime.of(2026, 10, 18, 7, 45));
+		nb2.setBirthWeight(2900.0);
+		nb2.setBirthOrder("1");
+		badSex.setNewborns(List.of(nb, nb2));
+		mockMvc.perform(post("/pregnancies/3021/delivery")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(badSex)))
 			.andExpect(status().isBadRequest());
 	}
 }
