@@ -130,24 +130,6 @@ public class FamilyPlanningController {
         );
 
         Map<FPStatus, Long> counts = new EnumMap<>(FPStatus.class);
-        for (FPStatus fpStatus : FPStatus.values()) {
-            counts.put(
-                fpStatus,
-                searchPage(
-                    patientCode,
-                    patientSearch,
-                    normalizedMethodCode,
-                    fpStatus,
-                    registrationStart,
-                    registrationEnd,
-                    visitStart,
-                    visitEnd,
-                    normalizedVisitTypeCode,
-                    0,
-                    1
-                ).getTotalElements()
-            );
-        }
 
         FamilyPlanningSearchResponseDTO response = new FamilyPlanningSearchResponseDTO();
         List<FamilyPlanningDTO> familyPlannings = new ArrayList<>();
@@ -176,9 +158,13 @@ public class FamilyPlanningController {
         Patient patient = requirePatient(request.getPatientCode());
         Typology method = requireTypology(request.getMethodCode(), Family.FAMILYPLANNINGMETHODTYPE);
         FamilyPlanning familyPlanning = new FamilyPlanning(patient, request.getRegistrationDate());
-        if (request.getStatus() != null) {
-            familyPlanning.setStatus(request.getStatus());
+        if (request.getStatus() == FPStatus.STOPPED) {
+            throw new OHAPIException(
+                new OHExceptionMessage("Use the stop action to set status to STOPPED."),
+                HttpStatus.BAD_REQUEST
+            );
         }
+        familyPlanning.setStatus(request.getStatus() != null ? request.getStatus() : FPStatus.ACTIVE);
         familyPlanning.setCurrentMethod(method);
         familyPlanning.setNotes(request.getNotes());
 
@@ -199,16 +185,18 @@ public class FamilyPlanningController {
         @Valid @RequestBody FamilyPlanningRequestDTO request
     ) throws OHServiceException {
         FamilyPlanning familyPlanning = requireFamilyPlanning(id);
-        if (!familyPlanning.getPatient().getCode().equals(request.getPatientCode())) {
-            throw new OHAPIException(new OHExceptionMessage("Patient cannot be changed."), HttpStatus.BAD_REQUEST);
-        }
+        Patient patient = requirePatient(request.getPatientCode());
         Typology method = requireTypology(request.getMethodCode(), Family.FAMILYPLANNINGMETHODTYPE);
-        if (familyPlanning.getCurrentMethod() == null ||
-            !familyPlanning.getCurrentMethod().getCode().equals(method.getCode())) {
-            throw new OHAPIException(
-                new OHExceptionMessage("Use the change-method action to update the current method."),
-                HttpStatus.BAD_REQUEST
-            );
+        familyPlanning.setPatient(patient);
+        familyPlanning.setCurrentMethod(method);
+        if (request.getStatus() != null) {
+            if (request.getStatus() == FPStatus.STOPPED && familyPlanning.getStatus() != FPStatus.STOPPED) {
+                throw new OHAPIException(
+                    new OHExceptionMessage("Use the stop action to set status to STOPPED."),
+                    HttpStatus.BAD_REQUEST
+                );
+            }
+            familyPlanning.setStatus(request.getStatus());
         }
         familyPlanning.setRegistrationDate(request.getRegistrationDate());
         familyPlanning.setNotes(request.getNotes());
@@ -275,6 +263,7 @@ public class FamilyPlanningController {
         @Valid @RequestBody FamilyPlanningVisitRequestDTO request
     ) throws OHServiceException {
         FamilyPlanning familyPlanning = requireFamilyPlanning(id);
+        validateVisitDates(request);
         Typology visitType = requireTypology(request.getVisitTypeCode(), Family.FAMILYPLANNINGVISITTYPE);
         FamilyPlanningVisit visit = new FamilyPlanningVisit(familyPlanning, request.getVisitDate(), visitType);
         visit.setNextAppointmentDate(request.getNextAppointmentDate());
@@ -291,12 +280,24 @@ public class FamilyPlanningController {
         @Valid @RequestBody FamilyPlanningVisitRequestDTO request
     ) throws OHServiceException {
         FamilyPlanningVisit visit = requireVisit(id, visitId);
+        validateVisitDates(request);
         visit.setVisitDate(request.getVisitDate());
         visit.setVisitType(requireTypology(request.getVisitTypeCode(), Family.FAMILYPLANNINGVISITTYPE));
         visit.setNextAppointmentDate(request.getNextAppointmentDate());
         visit.setNotes(request.getNotes());
         visit.setLock(request.getLock());
         return mapper.map2DTO(visitManager.updateVisit(visit));
+    }
+
+    private void validateVisitDates(FamilyPlanningVisitRequestDTO request) throws OHAPIException {
+        if (request.getNextAppointmentDate() != null
+            && request.getVisitDate() != null
+            && request.getNextAppointmentDate().isBefore(request.getVisitDate().toLocalDate())) {
+            throw new OHAPIException(
+                new OHExceptionMessage("Next appointment date cannot be before visit date."),
+                HttpStatus.BAD_REQUEST
+            );
+        }
     }
 
     @DeleteMapping("/{id}/visits/{visitId}")
