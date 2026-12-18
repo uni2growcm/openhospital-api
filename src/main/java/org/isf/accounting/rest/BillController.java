@@ -256,7 +256,6 @@ public class BillController {
 	) throws OHServiceException {
 		LOGGER.info("Search bills datefrom: {} dateto: {} patient: {} guarantor: {} status: {} page: {} size: {}",
 			dateFrom, dateTo, code, guarantor, status, page, size);
-
 		if (page < 0) {
 			throw new OHAPIException(new OHExceptionMessage("Page number must not be negative."));
 		}
