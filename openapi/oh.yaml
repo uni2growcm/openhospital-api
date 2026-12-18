@@ -7708,13 +7708,13 @@ components:
           format: int32
           description: lock
           example: 0
-        pharmacy:
-          type: boolean
-        male:
+        opd:
           type: boolean
         female:
           type: boolean
-        opd:
+        male:
+          type: boolean
+        pharmacy:
           type: boolean
       required:
       - beds
@@ -8110,14 +8110,14 @@ components:
           type: string
           description: Family of the typology
           enum:
-          - DELIVERYTYPE
-          - VISITTYPE
-          - PARTNERTYPE
-          - FAMILYPLANNINGMETHODTYPE
-          - FAMILYPLANNINGVISITTYPE
-          - HIVTREATMENTTYPE
-          - TUBERCULOSISREGIMEN
-          - TUBERCULOSISCONTACT
+          - angal.typology.deliverytype
+          - angal.typology.visittype
+          - angal.typology.partnertype
+          - angal.typology.familyplanningmethodtype
+          - angal.typology.familyplanningvisittype
+          - angal.typology.hivtreatmenttype
+          - angal.typology.tuberculosisregimen
+          - angal.typology.tuberculosiscontact
           example: VISITTYPE
       required:
       - code
@@ -8951,11 +8951,11 @@ components:
           type: string
           description: "Flag record deleted, values are 'Y' OR 'N' "
           example: "N"
-        fhu:
-          type: string
         yprog:
           type: integer
           format: int32
+        fhu:
+          type: string
       required:
       - admDate
       - admitted
@@ -10127,12 +10127,12 @@ components:
     PageTypologyDTO:
       type: object
       properties:
-        totalElements:
-          type: integer
-          format: int64
         totalPages:
           type: integer
           format: int32
+        totalElements:
+          type: integer
+          format: int64
         pageable:
           $ref: "#/components/schemas/PageableObject"
         size:
@@ -10147,13 +10147,13 @@ components:
           format: int32
         sort:
           $ref: "#/components/schemas/SortObject"
-        numberOfElements:
-          type: integer
-          format: int32
         first:
           type: boolean
         last:
           type: boolean
+        numberOfElements:
+          type: integer
+          format: int32
         empty:
           type: boolean
     PageableObject:
