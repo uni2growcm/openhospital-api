@@ -53,6 +53,9 @@ public class PriceDTO {
 	@Schema(description = "Lock", example = "0")
 	private int lock;
 
+	@Schema(description = "Whether the price is variable and entered at billing time", example = "false")
+	private boolean variable;
+
 	private boolean editable;
 
 	private int hashCode;
@@ -134,5 +137,13 @@ public class PriceDTO {
 
 	public void setLock(int lock) {
 		this.lock = lock;
+	}
+
+	public boolean isVariable() {
+		return this.variable;
+	}
+
+	public void setVariable(boolean variable) {
+		this.variable = variable;
 	}
 }

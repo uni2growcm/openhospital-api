@@ -1,6 +1,6 @@
 /*
  * Open Hospital (www.open-hospital.org)
- * Copyright © 2006-2024 Informatici Senza Frontiere (info@informaticisenzafrontiere.org)
+ * Copyright © 2006-2026 Informatici Senza Frontiere (info@informaticisenzafrontiere.org)
  *
  * Open Hospital is a free and open source software for healthcare data management.
  *
@@ -34,12 +34,14 @@ import org.isf.accounting.mapper.BillPaymentsMapper;
 import org.isf.accounting.model.Bill;
 import org.isf.accounting.model.BillItems;
 import org.isf.accounting.model.BillPayments;
+import org.isf.menu.manager.UserBrowsingManager;
 import org.isf.patient.TestPatient;
 import org.isf.patient.manager.PatientBrowserManager;
 import org.isf.patient.mapper.PatientMapper;
 import org.isf.patient.model.Patient;
 import org.isf.priceslist.manager.PriceListManager;
 import org.isf.priceslist.model.PriceList;
+import org.isf.ward.manager.WardBrowserManager;
 import org.isf.shared.Constants;
 import org.isf.shared.exceptions.OHAPIException;
 import org.isf.shared.exceptions.OHResponseEntityExceptionHandler;
@@ -100,6 +102,10 @@ class BillControllerTest extends ControllerBaseTest {
 	private PriceListManager priceListManagerMock;
 	@Mock
 	private PatientBrowserManager patientManagerMock;
+	@Mock
+	private WardBrowserManager wardManagerMock;
+	@Mock
+	private UserBrowsingManager userManagerMock;
 	private MockMvc mockMvc;
 
 	private AutoCloseable closeable;
@@ -108,7 +114,7 @@ class BillControllerTest extends ControllerBaseTest {
 	void setup() {
 		closeable = MockitoAnnotations.openMocks(this);
 		this.mockMvc = MockMvcBuilders
-			.standaloneSetup(new BillController(billManagerMock, priceListManagerMock, patientManagerMock, billMapper, billItemsMapper, billPaymentsMapper))
+			.standaloneSetup(new BillController(billManagerMock, priceListManagerMock, patientManagerMock, billMapper, billItemsMapper, billPaymentsMapper, wardManagerMock, userManagerMock))
 			.setControllerAdvice(new OHResponseEntityExceptionHandler())
 			.build();
 
