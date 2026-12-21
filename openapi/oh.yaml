@@ -1858,10 +1858,14 @@ paths:
         "200":
           description: OK
           content:
+            application/json:
+              schema:
+                type: string
+                format: byte
             application/pdf:
               schema:
                 type: string
-                format: binary
+                format: byte
       security:
       - bearerAuth: []
   /bills/{id}:
@@ -5930,6 +5934,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/BillItemGroupDTO'
+      security:
+      - bearerAuth: []
   /bills/pending:
     get:
       tags:
@@ -7886,7 +7892,6 @@ components:
           description: Default quantity
         price:
           type: boolean
-          description: Whether this item comes from a price list
     BillDTO:
       type: object
       description: Class representing a bill
