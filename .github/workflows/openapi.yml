@@ -47,9 +47,8 @@ jobs:
 
               if curl -s -o /dev/null -w "%{http_code}" "$CHECK_BRANCH_URL" | grep -q "200"; then
                 echo "Branch $BRANCH_NAME exists in $FORK_REPO."
-              # else
-                # Fallback to the main repository if the branch doesn’t exist in the fork
-                # FORK_REPO="informatici/openhospital-core"
+              else
+                FORK_REPO="${GITHUB_REPOSITORY_OWNER}/openhospital-core"
               fi
             fi
           fi
@@ -74,7 +73,10 @@ jobs:
         run: |
           git clone --depth=1 --no-single-branch https://github.com/${{ env.FORK_REPO }}.git openhospital-core
           pushd openhospital-core
-          git checkout -B ${{ env.BRANCH_NAME }} origin/${{ env.BRANCH_NAME }} || git checkout develop
+          git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}" \
+            || ( [ -n "${GITHUB_BASE_REF}" ] && git checkout -B "${GITHUB_BASE_REF}" "origin/${GITHUB_BASE_REF}" ) \
+            || git checkout -B feature/OH2-379-Accounting origin/feature/OH2-379-Accounting \
+            || git checkout develop
           popd
       
       - name: Install core

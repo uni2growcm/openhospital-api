@@ -1,6 +1,6 @@
 /*
  * Open Hospital (www.open-hospital.org)
- * Copyright © 2006-2025 Informatici Senza Frontiere (info@informaticisenzafrontiere.org)
+ * Copyright © 2006-2026 Informatici Senza Frontiere (info@informaticisenzafrontiere.org)
  *
  * Open Hospital is a free and open source software for healthcare data management.
  *
@@ -78,6 +78,12 @@ public class BillDTO {
 
 	@Schema(description = "Lock", example = "0")
 	private int lock;
+
+	@Schema(description = "Ward code for stock deduction", example = "M")
+	private String wardCode;
+
+	@Schema(description = "Guarantor username", example = "admin")
+	private String guarantorUsername;
 
 	public Integer getId() {
 		return this.id;
@@ -189,5 +195,21 @@ public class BillDTO {
 
 	public void setLock(int lock) {
 		this.lock = lock;
+	}
+
+	public String getWardCode() {
+		return wardCode;
+	}
+
+	public void setWardCode(String wardCode) {
+		this.wardCode = wardCode;
+	}
+
+	public String getGuarantorUsername() {
+		return guarantorUsername;
+	}
+
+	public void setGuarantorUsername(String guarantorUsername) {
+		this.guarantorUsername = guarantorUsername;
 	}
 }

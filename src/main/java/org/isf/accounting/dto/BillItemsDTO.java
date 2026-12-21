@@ -61,6 +61,9 @@ public class BillItemsDTO {
 	@Schema(description = "Item id", example = "3")
 	private String itemId;
 
+	@Schema(description = "Source prescription ID (therapyID, lab code, or operationRow id)")
+	private Integer prescriptionId;
+
 	private volatile int hashCode;
 
 	@Schema(accessMode = AccessMode.READ_ONLY)
@@ -142,5 +145,13 @@ public class BillItemsDTO {
 
 	public void setHashCode(int hashCode) {
 		this.hashCode = hashCode;
+	}
+
+	public Integer getPrescriptionId() {
+		return this.prescriptionId;
+	}
+
+	public void setPrescriptionId(Integer prescriptionId) {
+		this.prescriptionId = prescriptionId;
 	}
 }

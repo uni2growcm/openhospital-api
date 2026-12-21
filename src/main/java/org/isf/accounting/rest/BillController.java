@@ -1,6 +1,6 @@
 /*
  * Open Hospital (www.open-hospital.org)
- * Copyright © 2006-2025 Informatici Senza Frontiere (info@informaticisenzafrontiere.org)
+ * Copyright © 2006-2026 Informatici Senza Frontiere (info@informaticisenzafrontiere.org)
  *
  * Open Hospital is a free and open source software for healthcare data management.
  *
@@ -25,6 +25,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.isf.accounting.dto.BillDTO;
+import org.isf.accounting.dto.BillItemGroupDTO;
+import org.isf.accounting.dto.BillItemGroupItemDTO;
 import org.isf.accounting.dto.BillItemsDTO;
 import org.isf.accounting.dto.BillPaymentsDTO;
 import org.isf.accounting.dto.FullBillDTO;
@@ -33,8 +35,12 @@ import org.isf.accounting.mapper.BillItemsMapper;
 import org.isf.accounting.mapper.BillMapper;
 import org.isf.accounting.mapper.BillPaymentsMapper;
 import org.isf.accounting.model.Bill;
+import org.isf.accounting.model.BillItemGroup;
+import org.isf.accounting.model.BillItemGroupItem;
 import org.isf.accounting.model.BillItems;
 import org.isf.accounting.model.BillPayments;
+import org.isf.menu.manager.UserBrowsingManager;
+import org.isf.menu.model.User;
 import org.isf.patient.manager.PatientBrowserManager;
 import org.isf.patient.model.Patient;
 import org.isf.priceslist.manager.PriceListManager;
@@ -42,6 +48,8 @@ import org.isf.priceslist.model.PriceList;
 import org.isf.shared.exceptions.OHAPIException;
 import org.isf.utils.exception.OHServiceException;
 import org.isf.utils.exception.model.OHExceptionMessage;
+import org.isf.ward.manager.WardBrowserManager;
+import org.isf.ward.model.Ward;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -50,6 +58,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -72,13 +81,19 @@ public class BillController {
 
 	private final BillPaymentsMapper billPaymentsMapper;
 
+	private final WardBrowserManager wardManager;
+
+	private final UserBrowsingManager userManager;
+
 	public BillController(
 		BillBrowserManager billManager,
 		PriceListManager priceListManager,
 		PatientBrowserManager patientManager,
 		BillMapper billMapper,
 		BillItemsMapper billItemsMapper,
-		BillPaymentsMapper billPaymentsMapper
+		BillPaymentsMapper billPaymentsMapper,
+		WardBrowserManager wardManager,
+		UserBrowsingManager userManager
 	) {
 		this.billManager = billManager;
 		this.priceListManager = priceListManager;
@@ -86,6 +101,8 @@ public class BillController {
 		this.billMapper = billMapper;
 		this.billItemsMapper = billItemsMapper;
 		this.billPaymentsMapper = billPaymentsMapper;
+		this.wardManager = wardManager;
+		this.userManager = userManager;
 	}
 
 	/**
@@ -124,13 +141,21 @@ public class BillController {
 			throw new OHAPIException(new OHExceptionMessage("Price list not found."));
 		}
 
+		applyWardAndGuarantor(bill, newBillDto.getBill());
+
 		List<BillItems> billItems = billItemsMapper.map2ModelList(newBillDto.getBillItems());
 
 		List<BillPayments> billPayments = billPaymentsMapper.map2ModelList(newBillDto.getBillPayments());
 
 		try {
-			billManager.newBill(bill, billItems, billPayments);
+			Bill saved = billManager.newBill(bill, billItems, billPayments);
+			if (saved != null && saved.getId() > 0 && (newBillDto.getBill().getId() == null || newBillDto.getBill().getId() <= 0)) {
+				newBillDto.getBill().setId(saved.getId());
+			}
 		} catch (OHServiceException e) {
+			if (e.getMessages() != null && !e.getMessages().isEmpty()) {
+				throw new OHAPIException(e.getMessages().get(0));
+			}
 			throw new OHAPIException(new OHExceptionMessage("Bill is not created."));
 		}
 
@@ -174,13 +199,21 @@ public class BillController {
 			throw new OHAPIException(new OHExceptionMessage("Price list not found."));
 		}
 
+		applyWardAndGuarantor(bill, odBillDto.getBill());
+
 		List<BillItems> billItems = billItemsMapper.map2ModelList(odBillDto.getBillItems());
 
 		List<BillPayments> billPayments = billPaymentsMapper.map2ModelList(odBillDto.getBillPayments());
 
 		try {
-			billManager.updateBill(bill, billItems, billPayments);
+			Bill updated = billManager.updateBill(bill, billItems, billPayments);
+			if (updated != null && updated.getId() > 0) {
+				odBillDto.getBill().setId(updated.getId());
+			}
 		} catch (OHServiceException e) {
+			if (e.getMessages() != null && !e.getMessages().isEmpty()) {
+				throw new OHAPIException(e.getMessages().get(0));
+			}
 			throw new OHAPIException(new OHExceptionMessage("Bill is not updated."));
 		}
 
@@ -301,8 +334,83 @@ public class BillController {
 		if (billDTO == null) {
 			throw new OHAPIException(new OHExceptionMessage("Bill not found with ID :" + id), HttpStatus.NOT_FOUND);
 		}
+		enrichBillDTO(bill, billDTO);
 
 		return billDTO;
+	}
+
+	/**
+	 * Returns all active predefined {@link BillItemGroup}s with their items.
+	 *
+	 * @return list of {@link BillItemGroupDTO}
+	 * @throws OHServiceException When failed to get bill item groups
+	 */
+	@GetMapping("/bills/item-groups")
+	public List<BillItemGroupDTO> getBillItemGroups() throws OHServiceException {
+		LOGGER.info("Get all active bill item groups");
+		List<BillItemGroup> groups = billManager.getAllActiveBillItemGroups();
+		List<BillItemGroupDTO> result = new ArrayList<>();
+		if (groups == null) {
+			return result;
+		}
+		for (BillItemGroup group : groups) {
+			BillItemGroupDTO dto = new BillItemGroupDTO();
+			dto.setId(group.getId());
+			dto.setTitle(group.getTitle());
+			dto.setDescription(group.getDescription());
+			dto.setTotal(group.getTotal());
+			List<BillItemGroupItem> items = billManager.getItemsByGroupId(group.getId());
+			List<BillItemGroupItemDTO> itemDtos = new ArrayList<>();
+			if (items != null) {
+				for (BillItemGroupItem item : items) {
+					BillItemGroupItemDTO itemDto = new BillItemGroupItemDTO();
+					itemDto.setId(item.getId());
+					itemDto.setPrice(item.isPrice());
+					itemDto.setPriceId(item.getPriceId());
+					itemDto.setDescription(item.getDescription());
+					itemDto.setAmount(item.getAmount());
+					itemDto.setQuantity(item.getQuantity());
+					itemDtos.add(itemDto);
+				}
+			}
+			dto.setItems(itemDtos);
+			result.add(dto);
+		}
+		return result;
+	}
+
+	private void applyWardAndGuarantor(Bill bill, BillDTO dto) throws OHServiceException {
+		if (dto == null) {
+			return;
+		}
+		if (dto.getWardCode() != null && !dto.getWardCode().isBlank()) {
+			Ward ward = wardManager.findWard(dto.getWardCode().trim());
+			if (ward != null) {
+				bill.setWard(ward);
+			}
+		} else {
+			bill.setWard(null);
+		}
+		if (dto.getGuarantorUsername() != null && !dto.getGuarantorUsername().isBlank()) {
+			User guarantor = userManager.getUserByName(dto.getGuarantorUsername().trim());
+			if (guarantor != null) {
+				bill.setGuarantor(guarantor);
+			}
+		} else {
+			bill.setGuarantor(null);
+		}
+	}
+
+	private void enrichBillDTO(Bill bill, BillDTO dto) {
+		if (bill == null || dto == null) {
+			return;
+		}
+		if (bill.getWard() != null) {
+			dto.setWardCode(bill.getWard().getCode());
+		}
+		if (bill.getGuarantor() != null) {
+			dto.setGuarantorUsername(bill.getGuarantor().getUserName());
+		}
 	}
 
 	/**
