@@ -64,7 +64,6 @@ jobs:
           pushd openhospital-core
           git checkout -B "${{ env.BRANCH_NAME }}" "origin/${{ env.BRANCH_NAME }}" \
             || { [ -n "${GITHUB_BASE_REF}" ] && git checkout -B "${GITHUB_BASE_REF}" "origin/${GITHUB_BASE_REF}"; } \
-            || git checkout -B "feature/OH2-379-Accounting" "origin/feature/OH2-379-Accounting" \
             || git checkout develop
           popd
         
